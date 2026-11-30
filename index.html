@@ -308,7 +308,8 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
    as before. Submission payloads carry "student": <opaque id> so the
    tracker can separate students. */
 window.STUDENT_CONFIGS={
-  "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA"}
+  "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA",pronouns:{she:"she",her:"her"}},
+  "gtu7h6j48gyqlm13":{name:"Alisha",packs:["g3-math","g3-reading"],codePrefix:"ALISHA",pronouns:{she:"she",her:"her"}}
 };
 /* Kept only for the on-device legacy-storage migration in readStore():
    Siya's pre-refactor device data lives under un-namespaced keys and is
@@ -325,6 +326,71 @@ function resolveStudent(){
   return null;
 }
 var ACTIVE_STUDENT=resolveStudent();
+/* ================= Name rotation for lesson content =================
+   Word problems may carry "{name}", "{she}"/"{She}" and "{her}"/"{Her}"
+   tokens. At display time the tokens are replaced with a name — and
+   that name's pronouns — from a pool: every enrolled student (from
+   STUDENT_CONFIGS, using their config pronouns) plus a few extra
+   name+pronoun entries, deduplicated by name. The active student sees
+   their own name about half the time; the rest of the time a random
+   other entry from the pool is used, so pronouns always match the
+   name shown. Names are display text only — they never affect
+   answers or scores. */
+var EXTRA_NAMES=[
+  {name:"Aarav",she:"he",her:"his"},
+  {name:"Priya",she:"she",her:"her"},
+  {name:"Leo",she:"he",her:"his"},
+  {name:"Emma",she:"she",her:"her"},
+  {name:"Noah",she:"he",her:"his"},
+  {name:"Zara",she:"she",her:"her"},
+  {name:"Eli",she:"he",her:"his"},
+  {name:"Ruby",she:"she",her:"her"},
+  {name:"Kabir",she:"he",her:"his"},
+  {name:"Maya",she:"she",her:"her"}
+];
+function contentNamePool(){
+  var pool=[],seen={};
+  function add(entry){
+    if(!entry||!entry.name||seen[entry.name])return;
+    seen[entry.name]=true;
+    pool.push({name:entry.name,she:entry.she||"she",her:entry.her||"her"});
+  }
+  if(window.STUDENT_CONFIGS){Object.keys(window.STUDENT_CONFIGS).forEach(function(k){var s=window.STUDENT_CONFIGS[k];if(s)add({name:s.name,she:s.pronouns&&s.pronouns.she,her:s.pronouns&&s.pronouns.her});});}
+  EXTRA_NAMES.forEach(add);
+  return pool;
+}
+function activeNameEntry(){
+  if(!ACTIVE_STUDENT||!ACTIVE_STUDENT.name)return null;
+  return {name:ACTIVE_STUDENT.name,she:(ACTIVE_STUDENT.pronouns&&ACTIVE_STUDENT.pronouns.she)||"she",her:(ACTIVE_STUDENT.pronouns&&ACTIVE_STUDENT.pronouns.her)||"her"};
+}
+function pickContentName(){
+  var own=activeNameEntry();
+  if(!own){
+    var fallback=contentNamePool();
+    return fallback.length?fallback[Math.floor(Math.random()*fallback.length)]:{name:"",she:"she",her:"her"};
+  }
+  if(Math.random()<0.5)return own;
+  var others=contentNamePool().filter(function(e){return e.name!==own.name;});
+  if(!others.length)return own;
+  return others[Math.floor(Math.random()*others.length)];
+}
+function capitalizePronoun(p){return p?p.charAt(0).toUpperCase()+p.slice(1):p;}
+function fillName(text,entry){
+  if(typeof text!=="string")return text;
+  if(!entry)return text;
+  var name=typeof entry==="string"?entry:entry.name;
+  var she=typeof entry==="string"?"she":(entry.she||"she");
+  var her=typeof entry==="string"?"her":(entry.her||"her");
+  return text
+    .split("{name}").join(name)
+    .split("{She}").join(capitalizePronoun(she))
+    .split("{she}").join(she)
+    .split("{Her}").join(capitalizePronoun(her))
+    .split("{her}").join(her);
+}
+function fillNameAuto(text){
+  return fillName(text,pickContentName());
+}
 /* Per-student on-device storage: every store below is namespaced by the
    active student's opaque id ("<base>-<studentId>"), so two students sharing one
    device never mix learned flags, placement estimates, or drafts.
@@ -624,7 +690,8 @@ document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click"
 function getTeach(){
   if(lesson.subject==="math"){
     var t=MATH_TEACH[lesson.li];
-    return {skill:t.skill,learn:t.learn,examples:t.examples,guided:{type:"num",q:t.guided.q,a:t.guided.a,unit:t.guided.unit||"",hint:t.guided.hint},vocab:null,model:null,starters:null};
+    var guidedName=pickContentName();
+    return {skill:t.skill,learn:t.learn,examples:t.examples,guided:{type:"num",q:fillName(t.guided.q,guidedName),a:t.guided.a,unit:t.guided.unit||"",hint:fillName(t.guided.hint,guidedName)},vocab:null,model:null,starters:null};
   }
   var s=READ_SKILLS[lesson.li];
   return {skill:s.skill,learn:s.learn,examples:[{problem:"Watch this tiny example",steps:[[s.example,"Read it slowly, then look at what changed or what the writer did."]]}],guided:{type:"mc",q:s.guided.q,opts:s.guided.opts,a:s.guided.a,hint:s.guided.hint,why:s.guided.why},vocab:READ_VOCAB[lesson.li][lesson.si],model:s.model,starters:s.starters};
@@ -748,8 +815,8 @@ function startTimedSet(){
 /* ================= Lesson ================= */
 function startLesson(subject,li,si){
   var questions=null,setData=null,lv;
-  if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42);questions=lv.gen(rng);}
-  else{lv=READ_LEVELS[li];setData=lv.sets[si];}
+  if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
+  else{lv=READ_LEVELS[li];var rawSet=lv.sets[si];setData=Object.assign({},rawSet,{qs:(rawSet.qs||[]).map(function(qq){var copy=Object.assign({},qq);if(typeof copy.q==="string")copy.q=fillNameAuto(copy.q);return copy;})});}
   lesson={subject:subject,li:li,si:si,lv:lv,questions:questions,setData:setData,mcSel:{},elapsed:0,startStamp:Date.now(),photoDataUrl:null,photoName:null,graded:false,code:null,phase:"teach",teachStep:1,timerId:null};
   homeView.classList.add("hidden");lessonView.classList.remove("hidden");resultBox.className="result";resultBox.innerHTML="";
   window.scrollTo(0,0);

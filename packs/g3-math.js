@@ -22,7 +22,7 @@ window.PACK_G3_MATH = {
      else if(t===1){var a=ri(r,145,789),b=ri(r,112,398);qs.push(qNum(a+" + "+b+" = ?",a+b));}
      else if(t===2){var a2=ri(r,302,905),b2=ri(r,118,289);qs.push(qNum(a2+" − "+b2+" = ?",a2-b2));}
      else if(t===3){var base=ri(r,21,89)*10,extra=ri(r,1,9),num=base+extra,add=ri(r,15,95);qs.push(qNum("Round "+num+" to the nearest ten. Then add "+add+". What do you get?",Math.round(num/10)*10+add));}
-     else{var x=ri(r,230,640),y=ri(r,120,310);qs.push(qNum("Maya has "+x+" stickers. She gives "+y+" to her friend. How many stickers does she have left?",x-y));}
+     else{var x=ri(r,230,640),y=ri(r,120,310);qs.push(qNum("{name} has "+x+" stickers. {She} gives "+y+" to {her} friend. How many stickers does {she} have left?",x-y));}
    }return qs;}},
  {title:"Multiplication",sub:"Times tables · 2s through 9s and beyond",gen:function(r){
    var qs=[],i;for(i=0;i<10;i++){var a,b;
@@ -52,9 +52,9 @@ window.PACK_G3_MATH = {
    }return qs;}},
  {title:"Decimals & Money",sub:"Tenths & hundredths · dollars and cents",gen:function(r){
    var qs=[],i;for(i=0;i<10;i++){var t=i%4;
-     if(t===0){var d1=ri(r,1,9),c1=ri(r,10,95),d2=ri(r,1,8),c2=ri(r,10,90);var tot=(d1*100+c1)+(d2*100+c2);qs.push(qNum("Maya buys a book for $"+d1+"."+(c1<10?"0":"")+c1+" and a snack for $"+d2+"."+(c2<10?"0":"")+c2+". How much does she spend in all? (Type dollars like 7.45)",Math.round(tot)/100,"$"));}
+     if(t===0){var d1=ri(r,1,9),c1=ri(r,10,95),d2=ri(r,1,8),c2=ri(r,10,90);var tot=(d1*100+c1)+(d2*100+c2);qs.push(qNum("{name} buys a book for $"+d1+"."+(c1<10?"0":"")+c1+" and a snack for $"+d2+"."+(c2<10?"0":"")+c2+". How much does {she} spend in all? (Type dollars like 7.45)",Math.round(tot)/100,"$"));}
      else if(t===1){var a=(ri(r,11,89))/10;qs.push(qNum("Write "+a.toFixed(1)+" as a fraction over 10. (Type it like 7/10)",String(Math.round(a*10))+"/10"));}
-     else if(t===2){var q1=ri(r,1,7),dime=ri(r,1,9),nick=ri(r,0,4);var cents=q1*25+dime*10+nick*5;qs.push(qNum("Maya has "+q1+" quarters, "+dime+" dimes, and "+nick+" nickels. How many cents does she have?",cents,"cents"));}
+     else if(t===2){var q1=ri(r,1,7),dime=ri(r,1,9),nick=ri(r,0,4);var cents=q1*25+dime*10+nick*5;qs.push(qNum("{name} has "+q1+" quarters, "+dime+" dimes, and "+nick+" nickels. How many cents does {she} have?",cents,"cents"));}
      else{var big=(ri(r,30,95))/10,small=(ri(r,11,29))/10;qs.push(qNum("Which decimal is bigger? Type the number: 1) "+big.toFixed(1)+" &nbsp; 2) "+small.toFixed(1),big>small?"1":"2"));}
    }return qs;}},
  {title:"Measurement & Geometry",sub:"Perimeter, area, inches & feet · shapes and angles",gen:function(r){
@@ -110,7 +110,7 @@ window.PACK_G3_MATH = {
   examples:[
    {problem:"$2.35 + $1.40 = ?",steps:[["Line up the decimal points.","Dots under dots keeps every place straight."],["Add the cents: 35 + 40 = 75 cents.","Tenths and hundredths together."],["Add the dollars: 2 + 1 = 3.","Answer: $3.75 ✓"]]},
    {problem:"Write 0.8 as a fraction over 10.",steps:[["The 8 sits in the tenths place.","Tenths means parts of 10."],["So 0.8 = 8/10.","Answer: 8/10 ✓"]]}],
-  guided:{q:"Maya has 2 quarters and 3 dimes. How many cents does she have?",a:80,unit:"cents",hint:"2 quarters = 25 + 25 = 50¢. 3 dimes = 10 + 10 + 10 = 30¢. Now add 50 + 30."}},
+  guided:{q:"{name} has 2 quarters and 3 dimes. How many cents does {she} have?",a:80,unit:"cents",hint:"2 quarters = 25 + 25 = 50¢. 3 dimes = 10 + 10 + 10 = 30¢. Now add 50 + 30."}},
  {skill:"Perimeter, area & measuring",
   learn:"<p><b>Perimeter</b> is the distance <b>around</b> a shape — add up every side, like walking all the way around a fence. <b>Area</b> is the space <b>inside</b> a shape — multiply length × width, like counting the tiles on a floor.</p><div class='visual'><div class='rectmodel'>A rectangle 6 cm long and 4 cm wide<br>Perimeter = 6 + 4 + 6 + 4 = 20 cm<br>Area = 6 × 4 = 24 square cm</div></div><p>Also remember: <b>1 foot = 12 inches</b>, and a <b>hexagon has 6 sides</b> — picture a honeycomb cell!</p>",
   examples:[
