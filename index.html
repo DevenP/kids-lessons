@@ -297,7 +297,7 @@
     <section class="note">
       <h3>📬 How submitting works</h3>
       <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
-      <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned all come from your tracker profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
+      <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned all come from your tracker profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
     </section>
 
     <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
@@ -1669,7 +1669,7 @@ function submitLesson(){
     writing=wb?wb.value:"";
     rubric=rubricFor(writing);
     var rb=document.getElementById("rubricBox");
-    if(rb){rb.className="rubric show";rb.innerHTML="<h4>📝 Writing checklist — "+rubric.score+" / "+rubric.outOf+"</h4><ul>"+rubric.notes.map(function(n){return "<li>"+(n.ok?"✅ ":"✏️ ")+esc(n.label)+"</li>";}).join("")+"</ul><p style='margin:8px 0 0;font-weight:600'>Muse will read your writing when it is checked and give you the final word on it!</p>";}
+    if(rb){rb.className="rubric show";rb.innerHTML="<h4>📝 Writing checklist — "+rubric.score+" / "+rubric.outOf+"</h4><ul>"+rubric.notes.map(function(n){return "<li>"+(n.ok?"✅ ":"✏️ ")+esc(n.label)+"</li>";}).join("")+"</ul><p style='margin:8px 0 0;font-weight:600'>Your writing will be read when your work is checked, and that's what gives you the final word on it!</p>";}
     if(wb)wb.disabled=true;
   }
   var stars=starsFor(score,total);
@@ -1697,7 +1697,7 @@ function submitLesson(){
     showYourWorkPhoto:(lesson.photos&&lesson.photos.length)?lesson.photos[0].dataUrl:null,
     showYourWorkPhotoName:(lesson.photos&&lesson.photos.length)?(lesson.photos[0].name||null):null,
     showYourWorkPhotoCount:lesson.photos?lesson.photos.length:0,
-    note:"Sent to the tracker for Muse to verify. Official progress is saved only after verification. This full copy is kept only as a last-resort backup download if sending fails."
+    note:"Sent to the tracker to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
   };
   lesson.payload=payload;
   var sb0=document.getElementById("submitBtn");if(sb0)sb0.disabled=true;
@@ -1749,7 +1749,7 @@ function submitLesson(){
     resultBox.innerHTML="<h3>"+headline+"</h3>"
       +'<p class="score">'+scoreLine+'</p>'
       +'<p style="font-weight:800">Submitted ✓ — your work was sent for checking.</p>'
-      +'<p style="font-weight:600">Muse will check it, and your official progress will be saved after verification.</p>'
+      +'<p style="font-weight:600">It will be checked soon, and your official progress will be saved after checking.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
       +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
       +'<div class="submitbar"><button class="btn btn-teal" id="retakeBtn" type="button">↻ Retake this set</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
@@ -2017,7 +2017,7 @@ function submitPlacement(){
     showYourWorkPhoto:(placementSession.photos&&placementSession.photos.length)?placementSession.photos[0].dataUrl:null,
     showYourWorkPhotoName:(placementSession.photos&&placementSession.photos.length)?(placementSession.photos[0].name||null):null,
     showYourWorkPhotoCount:placementSession.photos?placementSession.photos.length:0,
-    note:"Sent to the tracker for Muse to verify. Official progress is saved only after verification. This full copy is kept only as a last-resort backup download if sending fails."
+    note:"Sent to the tracker to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
   };
   var sb0=document.getElementById("pSubmitBtn");if(sb0)sb0.disabled=true;
   function wirePlacementCopyAndBack(){
@@ -2050,7 +2050,7 @@ function submitPlacement(){
     placementResultBox.className="result show";
     placementResultBox.innerHTML="<h3>All done! 🎉</h3>"
       +'<p class="score">'+spotsLine()+" — your grown-ups will see these too.</p>"
-      +'<p style="font-weight:600">Your placement was sent for checking. Muse will confirm your starting spots, and your official progress will be saved after verification. Look for the ▶ Start here markers on your lesson list!</p>'
+      +'<p style="font-weight:600">Your placement was sent for checking. Your starting spots will be confirmed once it\'s checked, and your official progress will be saved. Look for the ▶ Start here markers on your lesson list!</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
       +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact placement check later.</p>'
       +'<div class="submitbar"><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>';
