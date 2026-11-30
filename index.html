@@ -650,7 +650,7 @@ function restoreCurrentDraft(){
   }
   if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
 }
-var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false};
+var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -721,6 +721,62 @@ function verifiedSetOf(v){
 function isSetFinished(key){
   return !!(state.done[key]||(state.verifiedDone&&state.verifiedDone[key]));
 }
+function isVerifiedMastered(key){
+  return !!(state.verifiedDone&&state.verifiedDone[key]);
+}
+/* Map a submissions-feed lesson_id (e.g. "math-L1-A" / "reading-L2-C",
+   built by buildBackendPayload) to the on-device set key
+   ("math-0-0" / "read-1-2"). Returns null for PLACEMENT and for
+   anything unparseable, so placement rows never pollute attempt counts. */
+function lessonIdToSetKey(lessonId){
+  var raw=String(lessonId==null?"":lessonId).trim();
+  if(!raw||raw.toUpperCase().indexOf("PLACEMENT")>-1)return null;
+  var subject=verifiedSubjectOf(raw);
+  if(!subject)return null;
+  var li=null,si=null;
+  var lm=raw.match(/L\s*(\d+)/i)||raw.match(/level\s*(\d+)/i);
+  if(lm)li=parseInt(lm[1],10)-1;
+  var tail=raw.split("-").pop();
+  si=verifiedSetOf(tail);
+  if(si===null){
+    var sm=raw.match(/set\s*[0-9]*\s*([A-D])\b/i);
+    if(sm)si=sm[1].toUpperCase().charCodeAt(0)-65;
+  }
+  if(li===null||li<0||si===null||si<0||si>3)return null;
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  if(levels&&levels.length&&li>=levels.length)return null;
+  return doneKey(subject,li,si);
+}
+/* Merge server submission counts into the on-device attempt counts:
+   for each set, effective count = max(local, server submissions for
+   that set). Persisted back so the retake seed shift is consistent
+   across devices. Count 0 (first-ever attempt) is never created here,
+   so first attempts keep the original seed exactly as before. */
+function mergeServerAttemptCounts(studentSubs){
+  if(!Array.isArray(studentSubs)||!studentSubs.length)return;
+  var serverCounts={};
+  studentSubs.forEach(function(sb){
+    if(!sb||typeof sb!=="object")return;
+    var key=lessonIdToSetKey(sb.lesson_id||sb.lessonId||"");
+    if(!key){
+      /* Fall back to structured level/set fields when lesson_id is absent. */
+      var subj=verifiedSubjectOf(sb.subject||"");
+      var lv=verifiedLevelOf(sb.level);
+      var st=verifiedSetOf(sb.set);
+      if(subj&&lv!==null&&lv>=1&&st!==null)key=doneKey(subj,lv-1,st);
+    }
+    if(key)serverCounts[key]=(serverCounts[key]||0)+1;
+  });
+  if(!Object.keys(serverCounts).length)return;
+  var all=loadAllAttempts();
+  var changed=false;
+  Object.keys(serverCounts).forEach(function(k){
+    var cur=parseInt(all[k],10);
+    if(isNaN(cur)||cur<0)cur=0;
+    if(serverCounts[k]>cur){all[k]=serverCounts[k];changed=true;}
+  });
+  if(changed)writeStore(ATTEMPTS_STORAGE_KEY,JSON.stringify(all));
+}
 function markVerifiedBefore(subject,li,si,doneMap){
   var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
   var upto=li*4+si;
@@ -751,13 +807,14 @@ function applyVerifiedProgress(data){
   var progRows=data.progress||data.Progress||[];
   var resRows=data.results||data.Results||[];
   if(!Array.isArray(progRows)||!Array.isArray(resRows))return false;
-  var doneMap={},targets={},masteredTotal=0;
+  var doneMap={},targets={},masteredTotal=0,progressBySubject={};
   var matchedProg=progRows.filter(function(r){
     return Array.isArray(r)&&String(r[5]==null?"":r[5]).trim()===ACTIVE_STUDENT_ID;
   });
   matchedProg.forEach(function(r){
     var subject=verifiedSubjectOf(r[0]);
     if(!subject)return;
+    progressBySubject[subject]=true;
     var mastered=parseInt(r[3],10);
     if(isNaN(mastered)||mastered<0)mastered=0;
     masteredTotal+=mastered;
@@ -769,6 +826,9 @@ function applyVerifiedProgress(data){
       targets[subject]={li:li-1,si:si};
       /* Every set before the verified current pointer is mastered. */
       markVerifiedBefore(subject,li-1,si,doneMap);
+      /* Union with the mastered count, so a mastered set is marked
+         even if the pointer lags the count. */
+      if(mastered>0)markVerifiedFirst(subject,mastered,doneMap);
     }else if(mastered>0){
       markVerifiedFirst(subject,mastered,doneMap);
     }
@@ -777,12 +837,15 @@ function applyVerifiedProgress(data){
      result can mark its exact set. Absent in older deployments — the
      Progress pointers above still carry the verified state then. */
   var subByCode={};
+  var studentSubs=[];
   var subs=data.submissions||data.Submissions||[];
   if(Array.isArray(subs)){
     subs.forEach(function(sb){
-      if(!sb||typeof sb!=="object"||!sb.code)return;
-      if(String(sb.student==null?"":sb.student).trim()!==ACTIVE_STUDENT_ID)return;
-      subByCode[String(sb.code)]=sb;
+      if(!sb||typeof sb!=="object")return;
+      var sid=sb.student!=null?sb.student:(sb.student_id!=null?sb.student_id:"");
+      if(String(sid==null?"":sid).trim()!==ACTIVE_STUDENT_ID)return;
+      studentSubs.push(sb);
+      if(sb.code)subByCode[String(sb.code)]=sb;
     });
   }
   var matchedRes=resRows.filter(function(r){
@@ -814,7 +877,58 @@ function applyVerifiedProgress(data){
   state.verifiedDone=doneMap;
   state.verifiedTargets=targets;
   state.verifiedMasteredTotal=masteredTotal;
+  state.verifiedProgressBySubject=progressBySubject;
+  state.verifiedHasProgress=matchedProg.length>0;
   state.verifiedLoaded=true;
+  /* ---- Server-as-source-of-truth reconciliation (successful fetch only) ----
+     Every failure path in fetchVerifiedProgress() returns before this
+     point, so local state is never touched when the tracker is
+     unreachable. */
+  /* 2. Attempt counts / retake seeds: merge server submission counts. */
+  mergeServerAttemptCounts(studentSubs);
+  /* 1. Placement: server evidence = a PLACEMENT submission for this
+     student OR any Progress row for this student. */
+  var placementSub=null;
+  studentSubs.forEach(function(sb){
+    if(String(sb.lesson_id||"").trim().toUpperCase()==="PLACEMENT")placementSub=sb;
+  });
+  var hasPlacementEvidence=!!(placementSub||matchedProg.length>0);
+  state.verifiedPlacementEvidence=hasPlacementEvidence;
+  state.serverPlacementDone=hasPlacementEvidence;
+  if(hasPlacementEvidence){
+    if(!state.placement){
+      /* Fresh device: reflect the server profile. Derive levels from
+         the PLACEMENT submission when present, else from verified
+         targets, else Level 1 — verified targets take precedence in
+         computeSubjectStart() whenever progress exists, so these
+         levels only seed the banner state. */
+      var pMath=1,pRead=1,pCode=null;
+      var subMath=null,subRead=null;
+      if(placementSub){
+        pCode=placementSub.code?String(placementSub.code):null;
+        var pm=parseInt(placementSub.math_start_level!=null?placementSub.math_start_level:placementSub.level,10);
+        if(pm>=1&&pm<=3)subMath=pm;
+        var pr=parseInt(placementSub.reading_start_level!=null?placementSub.reading_start_level:placementSub.set,10);
+        if(pr>=1&&pr<=3)subRead=pr;
+      }
+      if(subMath!==null)pMath=subMath;
+      if(subRead!==null)pRead=subRead;
+      /* Verified targets win per-subject when progress exists. */
+      if(targets.math)pMath=targets.math.li+1;
+      if(targets.read)pRead=targets.read.li+1;
+      state.placement={mathLevel:pMath,readLevel:pRead,code:pCode,date:null};
+      persistPlacement();
+    }
+    /* If a local placement already exists, keep it — starting spots
+       are derived from verified targets (above) when progress exists. */
+  }else{
+    if(state.placement){
+      /* Stale local flag (e.g. an old test run after a tracker reset):
+         clear it so the Start the Placement Check card returns. */
+      state.placement=null;
+      writeStore(PLACEMENT_STORAGE_KEY,"null");
+    }
+  }
   return true;
 }
 function fetchVerifiedProgress(){
@@ -833,7 +947,7 @@ function fetchVerifiedProgress(){
     clearTimeout(timer);
     if(timedOut)return;
     if(!data||data.ok===false)return;
-    if(data.ok!==true&&!(data.progress||data.Progress||data.results||data.Results))return;
+    if(data.ok!==true&&!(data.progress||data.Progress||data.results||data.Results||data.submissions||data.Submissions))return;
     if(applyVerifiedProgress(data))renderHome();
   }).catch(function(){
     clearTimeout(timer);
@@ -854,6 +968,12 @@ function computeSubjectStart(subject){
   if(state.verifiedLoaded&&state.verifiedTargets&&state.verifiedTargets[subject]){
     li=state.verifiedTargets[subject].li;
     si=state.verifiedTargets[subject].si;
+  }else if(state.verifiedLoaded&&state.verifiedProgressBySubject&&state.verifiedProgressBySubject[subject]){
+    /* Server has official progress for this subject but no parseable
+       pointer: starting spots come from verified progress, NOT the
+       on-device placement estimate. Default to the beginning and let
+       the finished-set advance below skip verified-mastered sets. */
+    li=0;si=0;
   }else if(state.placement){
     li=(subject==="math"?state.placement.mathLevel:state.placement.readLevel)-1;
     si=0;
@@ -882,7 +1002,7 @@ function startTargetLabel(t){
 function renderPlacementBanner(){
   var host=document.getElementById("placementBanner");
   if(!host)return;
-  if(state.placement){
+  if(state.placement||state.serverPlacementDone){
     host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span><a href="#" class="textlink" id="placementRetakeLink">Grown-ups: allow a retake</a></div>'
       +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake replaces the current starting estimate: your saved starting spots will be cleared, and the new placement result will set the starting spots instead.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
     var rl=document.getElementById("placementRetakeLink");
@@ -905,6 +1025,8 @@ function renderPlacementBanner(){
          stops the legacy-storage migration from resurrecting it) and
          start a brand-new placement session. */
       state.placement=null;
+      state.serverPlacementDone=false;
+      state.verifiedPlacementEvidence=false;
       writeStore(PLACEMENT_STORAGE_KEY,"null");
       startPlacement();
     });
@@ -941,7 +1063,7 @@ function levelCard(subject,lv,li){
     var done=state.done[doneKey(subject,li,si)];
     var vDone=!!(state.verifiedDone&&state.verifiedDone[doneKey(subject,li,si)]);
     var sub=isMath?"10 problems":"Read + write";
-    var learned=state.learned[doneKey(subject,li,si)];
+    var learned=hasAttemptedSet(subject,li,si);
     var freshLabel="📚 Learn first · "+sub;
     var isStartHere=!!(subjectStart&&subjectStart.li===li&&subjectStart.si===si);
     setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?"✓ Completed":(learned?sub:freshLabel)))+'</small></button>';
@@ -993,10 +1115,15 @@ function lessonHead(){
 }
 function hasAttemptedSet(subject,li,si){
   /* A set counts as attempted before when this device has already been
-     through it (learned flag), it was finished this visit, or the
-     tracker has verified it complete. First encounters do not count. */
+     through it (learned flag), it was finished this visit, the tracker
+     has verified it mastered (verifiedDone — server truth, so this
+     holds on ANY device after the verified fetch, even with no local
+     learned flag or attempt record), or the merged attempt count
+     shows it was submitted before (including from another device,
+     via mergeServerAttemptCounts). First encounters — none of the
+     above anywhere — do not count and keep the full Learn First flow. */
   var key=doneKey(subject,li,si);
-  return !!(state.learned[key]||state.done[key]||(state.verifiedDone&&state.verifiedDone[key]));
+  return !!(state.learned[key]||state.done[key]||isVerifiedMastered(key)||submittedAttemptCount(subject,li,si)>0);
 }
 function renderReview(){
   var t=getTeach();
@@ -1118,12 +1245,13 @@ function startLesson(subject,li,si){
   lesson={subject:subject,li:li,si:si,lv:lv,questions:questions,setData:setData,mcSel:{},elapsed:0,startStamp:Date.now(),photos:[],graded:false,code:null,phase:"teach",teachStep:1,timerId:null};
   homeView.classList.add("hidden");lessonView.classList.remove("hidden");resultBox.className="result";resultBox.innerHTML="";
   window.scrollTo(0,0);
-  /* Learn First: full teaching the first time a set is opened on this device;
-     a compact Review screen on repeats (or once the set is finished).
-     The learned check reads state.learned, which is hydrated from
-     localStorage on load, so the Review screen survives closing the page. */
-  var key=doneKey(subject,li,si);
-  if(state.learned[key]||state.done[key]||(state.verifiedDone&&state.verifiedDone[key])){renderReview();}
+  /* Learn First: full teaching on a set's first encounter anywhere;
+     a compact Review screen on repeats. hasAttemptedSet() covers the
+     on-device learned flag, this-visit completion, server-verified
+     mastery (so a verified-mastered set opens in Review on ANY device,
+     even a fresh one with no learned flag), and merged submission
+     counts from other devices. */
+  if(hasAttemptedSet(subject,li,si)){renderReview();}
   else{renderTeach();}
 }
 function renderLesson(){
