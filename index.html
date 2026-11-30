@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdf6ec" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171d24" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Lessons" />
 <meta name="description" content="Daily math and reading &amp; writing lessons — Kumon-style practice, one little lesson at a time." />
 <meta property="og:title" content="Children's Lessons" />
 <meta property="og:description" content="Daily math and reading &amp; writing lessons — Kumon-style practice, one little lesson at a time." />
@@ -11,6 +16,7 @@
 <meta property="og:image" content="https://devenp.github.io/kids-lessons/og-kids.png" />
 <meta property="og:url" content="https://devenp.github.io/kids-lessons/" />
 <meta name="twitter:card" content="summary_large_image" />
+<link rel="apple-touch-icon" href="og-kids.png" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
 <title>Children's Lessons</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -235,6 +241,20 @@
   .vocab{background:var(--sun-soft);border-radius:12px;padding:10px 12px}
   .vocab b{display:block;font-size:1rem}
   .vocab span{font-size:.88rem;font-weight:600}
+  .vocab-top{display:flex;align-items:flex-start;gap:8px}
+  .vocab-top b{flex:1;min-width:0}
+  .vocab-speak-slot{flex:none;display:inline-flex}
+  .vocab-speak-slot:empty{display:none}
+  .vocab-speak{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--teal-dark);display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .vocab-speak svg{width:19px;height:19px;display:block}
+  .vocab-speak.speaking{background:var(--teal);border-color:var(--teal);color:#fff}
+  .vocab-speak:active{transform:scale(.94)}
+  .listen-slot{margin-top:14px}
+  .listen-slot:empty{display:none;margin:0}
+  .listen-story-btn{display:inline-flex;align-items:center;gap:8px}
+  .listen-story-btn svg{width:20px;height:20px;flex:none;display:block}
+  .listen-story-btn.speaking{background:var(--teal);border-color:var(--teal);color:#fff}
+  .result .listen-slot{margin:12px 0 2px}
   .modelbox{background:var(--teal-soft);border-radius:14px;padding:12px 16px;margin:12px 0}
   .modelbox h4{margin:0 0 6px;font-family:"Baloo 2",sans-serif}
   .modelbox p{margin:0 0 8px;font-weight:600}
@@ -845,6 +865,155 @@ var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, sta
    the lesson box and the placement box. */
 var MAX_PHOTOS=4;
 
+/* ================= Speech (listen features) =================
+   Two narrow uses only, both feature-detected:
+   1) Vocab pronunciation — a small speaker button next to each of
+      the two preview words in the Learn First layer of a reading
+      set. It speaks JUST that word. (Pre-teaching only: there is
+      deliberately no listen control for the passage during a set,
+      and none anywhere in the placement check.)
+   2) Listen after submitting — a "Listen to the story" button on a
+      reading set's success card and in Review mode for a completed
+      reading set. It reads that set's passage aloud. It is never
+      rendered before or during an attempt: the success card only
+      exists after submit, and Review only opens for a set with a
+      prior submission.
+   Buttons render ONLY when speechSynthesis exists AND at least one
+   voice is available. Voices load asynchronously in some browsers,
+   so slots start empty and ensureSpeechButtons() fills them when
+   voices arrive (voiceschanged). Without support the slots stay
+   empty and every screen looks exactly as before. Speech starts
+   only on a tap, tapping the same button again stops it, and
+   navigating away stops it (back buttons, tab switches, starting
+   another view, page hide). Long passages are spoken sentence by
+   sentence, chained on each utterance's end, so a long passage
+   cannot stall the way one huge utterance can in Chrome. */
+var speechOK=false;
+var speechSpeakingKey=null;
+var speechToken=0;
+function checkSpeechSupport(){
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){speechOK=false;return false;}
+  try{
+    var voices=window.speechSynthesis.getVoices();
+    speechOK=!!(voices&&voices.length>0);
+  }catch(e){speechOK=false;}
+  return speechOK;
+}
+function refreshSpeechButtonStates(){
+  document.querySelectorAll("[data-speak-key]").forEach(function(btn){
+    var on=speechSpeakingKey!==null&&btn.getAttribute("data-speak-key")===speechSpeakingKey;
+    btn.classList.toggle("speaking",on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+    if(btn.hasAttribute("data-listen-btn")){
+      var label=btn.querySelector(".listen-label");
+      if(label)label.textContent=on?"Stop listening":"Listen to the story";
+    }
+  });
+}
+function stopSpeech(){
+  speechToken++;
+  speechSpeakingKey=null;
+  if("speechSynthesis" in window){try{window.speechSynthesis.cancel();}catch(e){}}
+  refreshSpeechButtonStates();
+}
+function stripHtmlToText(html){
+  var d=document.createElement("div");
+  d.innerHTML=html||"";
+  return (d.textContent||"").replace(/\s+/g," ").trim();
+}
+function splitSentences(text){
+  var parts=String(text||"").match(/[^.!?]+[.!?]+["\u2019']?\s*|[^.!?]+$/g);
+  if(!parts)return text?[text]:[];
+  return parts.map(function(s){return s.trim();}).filter(function(s){return !!s;});
+}
+function speakText(text,key){
+  if(!checkSpeechSupport())return;
+  if(speechSpeakingKey===key){stopSpeech();return;}
+  stopSpeech();
+  var clean=String(text||"").replace(/\s+/g," ").trim();
+  if(!clean)return;
+  var myToken=++speechToken;
+  speechSpeakingKey=key;
+  refreshSpeechButtonStates();
+  var chunks=splitSentences(clean);
+  if(!chunks.length)chunks=[clean];
+  var idx=0;
+  function speakNext(){
+    if(myToken!==speechToken||speechSpeakingKey!==key)return;
+    if(idx>=chunks.length){speechSpeakingKey=null;speechToken++;refreshSpeechButtonStates();return;}
+    var u=new SpeechSynthesisUtterance(chunks[idx]);
+    u.rate=0.95;u.pitch=1;
+    try{
+      var voices=window.speechSynthesis.getVoices()||[];
+      var chosen=null,i;
+      for(i=0;i<voices.length;i++){if(/^en([-_]|$)/i.test(voices[i].lang||"")){chosen=voices[i];break;}}
+      if(!chosen&&voices.length)chosen=voices[0];
+      if(chosen){u.voice=chosen;if(chosen.lang)u.lang=chosen.lang;}
+    }catch(e){}
+    u.onend=function(){if(myToken!==speechToken)return;idx++;speakNext();};
+    u.onerror=function(ev){
+      if(myToken!==speechToken)return;
+      if(ev&&(ev.error==="canceled"||ev.error==="interrupted"))return;
+      idx++;speakNext();
+    };
+    try{
+      if(window.speechSynthesis.paused)window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+    }catch(e){speechSpeakingKey=null;refreshSpeechButtonStates();}
+  }
+  speakNext();
+}
+function speakVocabWord(word){speakText(word,"word:"+word);}
+function speakCurrentStory(key){
+  var passageHtml="";
+  try{if(typeof lesson!=="undefined"&&lesson&&lesson.setData&&lesson.setData.passage)passageHtml=lesson.setData.passage;}catch(e){}
+  if(!passageHtml)return;
+  speakText(stripHtmlToText(passageHtml),key);
+}
+var SPEAKER_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function ensureSpeechButtons(){
+  if(!checkSpeechSupport())return;
+  document.querySelectorAll(".vocab-speak-slot").forEach(function(slot){
+    if(slot.getAttribute("data-filled"))return;
+    var word=slot.getAttribute("data-word")||"";
+    if(!word)return;
+    slot.setAttribute("data-filled","1");
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="vocab-speak";
+    btn.setAttribute("data-speak-key","word:"+word);
+    btn.setAttribute("aria-label","Hear the word "+word);
+    btn.setAttribute("aria-pressed","false");
+    btn.innerHTML=SPEAKER_SVG;
+    btn.addEventListener("click",function(){speakVocabWord(word);});
+    slot.appendChild(btn);
+  });
+  document.querySelectorAll(".listen-slot").forEach(function(slot){
+    if(slot.getAttribute("data-filled"))return;
+    slot.setAttribute("data-filled","1");
+    var key=slot.getAttribute("data-speak-key")||"story:current";
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="btn btn-ghost listen-story-btn";
+    btn.setAttribute("data-speak-key",key);
+    btn.setAttribute("data-listen-btn","1");
+    btn.setAttribute("aria-pressed","false");
+    btn.innerHTML=SPEAKER_SVG+'<span class="listen-label">Listen to the story</span>';
+    btn.addEventListener("click",function(){speakCurrentStory(key);});
+    slot.appendChild(btn);
+  });
+  refreshSpeechButtonStates();
+}
+if("speechSynthesis" in window){
+  try{
+    window.speechSynthesis.addEventListener("voiceschanged",function(){checkSpeechSupport();ensureSpeechButtons();});
+  }catch(e){}
+  try{window.speechSynthesis.onvoiceschanged=function(){checkSpeechSupport();ensureSpeechButtons();};}catch(e){}
+  checkSpeechSupport();
+}
+window.addEventListener("pagehide",function(){stopSpeech();});
+document.addEventListener("visibilitychange",function(){if(document.hidden)stopSpeech();});
+
 var homeView=document.getElementById("homeView");
 var lessonView=document.getElementById("lessonView");
 var placementView=document.getElementById("placementView");
@@ -1350,6 +1519,7 @@ function applyActiveTab(){
   });
 }
 function switchTab(tab){
+  stopSpeech();
   state.tab=tab;
   applyActiveTab();
   scrollToPanelTop();
@@ -1682,17 +1852,21 @@ function hasAttemptedSet(subject,li,si){
   return !!(state.learned[key]||state.done[key]||isVerifiedMastered(key)||submittedAttemptCount(subject,li,si)>0);
 }
 function renderReview(){
+  stopSpeech();
   var t=getTeach();
   timerEl.textContent="📚 Learn first · not timed";
   var html=lessonHead();
   html+='<p class="sub">You have already learned this skill — no need to sit through the whole lesson again!</p>';
   html+='<div class="recap"><b>Quick recap:</b> '+esc(t.skill)+'. Tap “Review the lesson” if you want the full teaching again, or jump straight to your timed set.</div>';
+  if(lesson.subject==="read")html+='<div class="listen-slot" data-speak-key="story:review"></div>';
   html+='<div class="teachnav"><button class="btn btn-ghost" id="reviewBtn" type="button">📚 Review the lesson</button><button class="btn btn-teal" id="startTimedBtn" type="button">⏱ Start the timed set →</button></div>';
   lessonCard.innerHTML=html;
+  ensureSpeechButtons();
   document.getElementById("reviewBtn").addEventListener("click",function(){lesson.teachStep=1;renderTeach();window.scrollTo(0,0);});
   document.getElementById("startTimedBtn").addEventListener("click",startTimedSet);
 }
 function renderTeach(){
+  stopSpeech();
   var t=getTeach(),step=lesson.teachStep||1,html=lessonHead();
   timerEl.textContent="📚 Learn first · not timed";
   html+=stepsBar(step);
@@ -1701,7 +1875,7 @@ function renderTeach(){
     html+='<h3 style="margin-bottom:8px">Step 1 · Learn: '+esc(t.skill)+'</h3>'+t.learn;
     if(t.vocab){
       html+='<h4 style="margin:16px 0 4px;font-family:\'Baloo 2\',sans-serif">Words to know before you read</h4><p style="margin:0">These tricky words are in today\'s story. Now you will recognize them!</p><div class="vocabgrid">';
-      t.vocab.forEach(function(v){html+='<div class="vocab"><b>'+esc(v.w)+'</b><span>'+esc(v.m)+"</span></div>";});
+      t.vocab.forEach(function(v){html+='<div class="vocab"><div class="vocab-top"><b>'+esc(v.w)+'</b><span class="vocab-speak-slot" data-word="'+esc(v.w)+'"></span></div><span>'+esc(v.m)+"</span></div>";});
       html+="</div>";
     }
     if(t.model){
@@ -1744,6 +1918,7 @@ function renderTeach(){
   }
   html+="</div>";
   lessonCard.innerHTML=html;
+  ensureSpeechButtons();
   var nx=document.getElementById("teachNext");
   if(nx)nx.addEventListener("click",function(){lesson.teachStep=step+1;renderTeach();window.scrollTo(0,0);});
   var bk=document.getElementById("teachBack");
@@ -1781,6 +1956,7 @@ function wireGuided(t){
   });
 }
 function startTimedSet(){
+  stopSpeech();
   if(!lesson)return;
   markLearned(doneKey(lesson.subject,lesson.li,lesson.si));
   lesson.phase="quiz";
@@ -1795,6 +1971,7 @@ function startTimedSet(){
 
 /* ================= Lesson ================= */
 function startLesson(subject,li,si){
+  stopSpeech();
   var questions=null,setData=null,lv;
   if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42+submittedAttemptCount("math",li,si)*10007);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
   else{lv=READ_LEVELS[li];var rawSet=lv.sets[si];setData=Object.assign({},rawSet,{qs:(rawSet.qs||[]).map(function(qq){var copy=Object.assign({},qq);if(typeof copy.q==="string")copy.q=fillNameAuto(copy.q);return copy;})});}
@@ -1910,6 +2087,7 @@ photoInput.addEventListener("change",function(){
   reader.readAsDataURL(f);
 });
 document.getElementById("backBtn").addEventListener("click",function(){
+  stopSpeech();
   if(lesson&&lesson.timerId)clearInterval(lesson.timerId);
   lesson=null;lessonView.classList.add("hidden");homeView.classList.remove("hidden");renderHome();window.scrollTo(0,0);
 });
@@ -2211,8 +2389,10 @@ function submitLesson(){
       +'<p style="font-weight:600">It will be checked soon, and your official progress will be saved after checking.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
       +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
+      +(lesson&&lesson.subject==="read"?'<div class="listen-slot" data-speak-key="story:success"></div>':"")
       +'<div class="submitbar"><button class="btn btn-teal" id="retakeBtn" type="button">↻ Retake this set</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
     wireCopyAndBack();
+    ensureSpeechButtons();
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderError(){
@@ -2288,6 +2468,7 @@ function placementReadStart(correct){
   return 1;
 }
 function startPlacement(){
+  stopSpeech();
   if(lesson&&lesson.timerId)clearInterval(lesson.timerId);
   lesson=null;
   placementSession={mcSel:{},photos:[],code:null,graded:false,startStamp:Date.now(),elapsed:0,backendPayload:null,payload:null,mathLevel:null,readLevel:null};
@@ -2365,6 +2546,7 @@ placementPhotoInput.addEventListener("change",function(){
   reader.readAsDataURL(f);
 });
 document.getElementById("placementBackBtn").addEventListener("click",function(){
+  stopSpeech();
   placementSession=null;placementView.classList.add("hidden");homeView.classList.remove("hidden");renderHome();window.scrollTo(0,0);
 });
 function preparePlacementPhotos(){
