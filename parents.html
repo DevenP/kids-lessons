@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="A parent overview of Siya's Kumon-style math and reading program — where she is starting, how lessons work, and what comes next." />
+<meta property="og:title" content="Siya Parent View" />
+<meta property="og:description" content="Siya's 3rd grade math & reading program at a glance — levels, how it works, and her starting snapshot." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:," />
+<title>Siya Parent View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFBF2;
+    --bg-2:#FFF6E3;
+    --surface:#FFFFFF;
+    --surface-2:#F7F3E8;
+    --ink:#1C1917;
+    --muted:#57534E;
+    --line:#E7DDC8;
+    --teal:#0E766E;
+    --teal-dark:#0B5E57;
+    --teal-soft:#E6F4F1;
+    --amber:#D97706;
+    --amber-soft:#FEF3C7;
+    --rose:#BE4B3A;
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121110;
+      --bg-2:#1A1815;
+      --surface:#1E1C19;
+      --surface-2:#26221E;
+      --ink:#F5F0E6;
+      --muted:#A8A29E;
+      --line:#33302A;
+      --teal:#2DD4BF;
+      --teal-dark:#5EEAD4;
+      --teal-soft:#14332E;
+      --amber:#FBBF24;
+      --amber-soft:#2E2410;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px 56px}
+  /* Hero */
+  .hero{padding:36px 0 8px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--teal-soft);color:var(--teal-dark);border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em}
+  .eyebrow i{width:8px;height:8px;background:var(--teal);border-radius:50%;display:inline-block}
+  h1{font-family:"Newsreader",Georgia,serif;font-size:clamp(42px,7vw,68px);line-height:.95;letter-spacing:-.02em;margin:18px 0 14px;font-weight:700}
+  h1 em{font-style:italic;color:var(--teal)}
+  .lede{font-size:19px;line-height:1.55;color:var(--muted);max-width:640px;margin:0}
+  .lede strong{color:var(--ink)}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .pill{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+  .pill span{color:var(--muted);font-weight:500}
+
+  /* CTA bar */
+  .cta-bar{margin-top:26px;background:var(--teal);color:white;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  @media (prefers-color-scheme: dark){ .cta-bar{background:#0F3D38} }
+  .cta-bar h2{margin:0;font-size:20px;line-height:1.25}
+  .cta-bar p{margin:4px 0 0;opacity:.9;font-size:14.5px;line-height:1.45;max-width:520px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:#FFD166;color:#1C1917;font-weight:800;font-size:16px;text-decoration:none;border:2px solid #FFD166;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  .btn:active{transform:scale(.98)}
+  .btn-secondary{background:transparent;color:inherit;border-color:var(--line);box-shadow:none}
+
+  /* Snapshot */
+  .snapshot{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+  .snapshot-head{padding:20px 22px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .snapshot-head h2{margin:0;font-family:"Newsreader",serif;font-size:28px;line-height:1.1}
+  .snapshot-head p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+  .badge{background:var(--amber-soft);color:var(--amber);border:1px solid #FDE68A;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  @media (prefers-color-scheme: dark){ .badge{border-color:#453610} }
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);margin-top:18px;border-top:1px solid var(--line)}
+  .stat{background:var(--surface);padding:18px 18px 16px}
+  .stat b{display:block;font-size:32px;line-height:1;font-weight:800;letter-spacing:-.03em}
+  .stat label{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted);font-weight:600}
+  .next-up{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+  .next-card{background:var(--surface-2);border-radius:14px;padding:16px}
+  .next-card small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--teal)}
+  .next-card h3{margin:6px 0 4px;font-size:17px;line-height:1.3}
+  .next-card p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+
+  /* Sections */
+  section{margin-top:36px}
+  .section-head{display:flex;gap:14px;align-items:flex-start}
+  .num{width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px;margin-top:2px}
+  .section-head h2{margin:0;font-family:"Newsreader",serif;font-size:30px;line-height:1.1}
+  .section-head p{margin:6px 0 0;color:var(--muted);max-width:680px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+  /* How it works */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .step-icon{font-size:26px;line-height:1;margin-bottom:10px}
+  .step h3{margin:0 0 6px;font-size:16px}
+  .step p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.55}
+  .rules{margin-top:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .rule{padding:14px 16px;border-radius:14px;background:var(--teal-soft);font-size:14px;line-height:1.5}
+  .rule strong{display:block;margin-bottom:2px}
+
+  /* Curriculum */
+  .curr{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .curr-col{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .curr-col header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .curr-col header h3{margin:0;font-size:18px}
+  .curr-col header p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+  .level{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:flex-start}
+  .level:last-child{border-bottom:none}
+  .level-num{width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px}
+  .level.active .level-num{background:var(--teal);color:white;border-color:var(--teal)}
+  .level b{font-size:15px;line-height:1.3;display:block}
+  .level span{font-size:13px;color:var(--muted)}
+  .here{margin-left:auto;flex-shrink:0;background:var(--amber-soft);color:var(--amber);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:999px;border:1px solid #FDE68A}
+
+  .note{margin-top:28px;border:1px dashed var(--line);background:var(--surface-2);border-radius:16px;padding:18px 20px;display:flex;gap:14px}
+  .note p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.6}
+  .note p strong{color:var(--ink)}
+  footer{margin-top:28px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6}
+  footer strong{color:var(--ink)}
+
+  @media (max-width:720px){
+    .stats{grid-template-columns:1fr 1fr}
+    .next-up,.grid2,.curr,.steps,.rules{grid-template-columns:1fr}
+    .cta-bar{padding:18px}
+    .btn{width:100%}
+    h1{font-size:44px}
+  }
+  button,[role="button"],a.btn{min-height:44px}
+  .live{margin-top:28px;background:var(--surface);border:2px solid var(--teal);border-radius:22px;overflow:hidden}
+  .live-head{padding:20px 22px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .live-head h2{margin:0;font-family:"Newsreader",serif;font-size:28px;line-height:1.1}
+  .live-head p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+  .live-badge{background:var(--teal);color:#fff;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+  .live-badge i{width:8px;height:8px;background:#FFD166;border-radius:50%;display:inline-block}
+  .live-badge.is-fallback{background:var(--amber-soft);color:var(--amber);border:1px solid #FDE68A}
+  .live-subjects{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+  .live-subject{background:var(--surface-2);border-radius:14px;padding:16px}
+  .live-subject small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--teal)}
+  .live-subject h3{margin:6px 0 4px;font-size:19px;line-height:1.25}
+  .live-subject p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+  .live-results{padding:0 16px 16px}
+  .live-results h3{margin:4px 2px 10px;font-size:16px}
+  .result-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .result-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .result-code{font-weight:800;font-size:14px}
+  .verdict{font-size:11px;font-weight:800;letter-spacing:.05em;padding:4px 8px;border-radius:999px;text-transform:uppercase}
+  .verdict.pass{background:var(--teal-soft);color:var(--teal-dark)}
+  .verdict.repeat{background:var(--amber-soft);color:var(--amber)}
+  .result-meta{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .live-empty,.live-loading,.live-fallback-note{margin:16px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px;color:var(--muted);line-height:1.55}
+  .live-fallback-note{background:var(--amber-soft);color:var(--ink)}
+  @media(max-width:720px){.live-subjects{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <span class="eyebrow"><i></i> For Siya's parents • 3rd Grade</span>
+    <h1>Siya's learning,<br><em>at a glance.</em></h1>
+    <p class="lede">Hi — this page is for you. Siya, <strong>9 years old, 3rd grade</strong>, is starting a Kumon-style daily practice program in <strong>Math and Reading &amp; Writing</strong>. Small steps, every day, until each skill is fast and solid — then she moves up.</p>
+    <div class="hero-meta">
+      <div class="pill">8 levels <span>per subject</span></div>
+      <div class="pill">64 sets <span>total</span></div>
+      <div class="pill">~36 weeks <span>at a steady pace</span></div>
+      <div class="pill">Daily <span>timed lessons</span></div>
+    </div>
+
+    <div class="cta-bar">
+      <div>
+        <h2>Want to see what Siya sees?</h2>
+        <p>This is her kid page — the lessons themselves. You can open it to preview a set, or share it to her device.</p>
+      </div>
+      <a class="btn" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open Siya's lessons →</a>
+    </div>
+  </div>
+
+  <!-- LIVE PROGRESS -->
+  <div class="live" aria-label="Live progress">
+    <div class="live-head">
+      <div>
+        <h2>Live progress</h2>
+        <p>Current status from the family tracker — updated as Siya's work is verified.</p>
+      </div>
+      <span class="live-badge" id="liveBadge"><i></i> Live</span>
+    </div>
+    <div id="liveContent">
+      <div class="live-loading" id="liveLoading">Loading live progress…</div>
+    </div>
+  </div>
+
+  <!-- STARTING POINT SNAPSHOT -->
+  <div class="snapshot" aria-label="Starting point snapshot">
+    <div class="snapshot-head">
+      <div>
+        <h2>Starting point — Nov 29, 2026</h2>
+        <p>Where Siya began on <strong>November 29, 2026</strong>, before the first lesson. For her current status, see Live progress above.</p>
+      </div>
+      <span class="badge">Starting point • Nov 29, 2026</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>Level 1</b><label>Starting level in both Math &amp; Reading</label></div>
+      <div class="stat"><b>0</b><label>Lessons attempted so far</label></div>
+      <div class="stat"><b>0</b><label>Sets mastered</label></div>
+      <div class="stat"><b>0</b><label>Submissions pending review</label></div>
+    </div>
+
+    <div style="padding:14px 22px 0;font-size:14.5px;color:var(--muted)">
+      <strong style="color:var(--ink)">Placement check:</strong> Not done yet. She'll start with a short placement check so the first sets land at the right level — easy enough to build confidence, hard enough to grow.
+    </div>
+
+    <div class="next-up">
+      <div class="next-card">
+        <small>First up • Math</small>
+        <h3>Set 1A — Place Value to 10,000</h3>
+        <p>Reading, writing, and comparing numbers to 10,000. The foundation for everything that follows.</p>
+      </div>
+      <div class="next-card">
+        <small>First up • Reading &amp; Writing</small>
+        <h3>“The Lost Puppy”</h3>
+        <p>A short story with questions and a writing response — sentences, details, and putting ideas in order.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHAT THIS IS -->
+  <section>
+    <div class="section-head">
+      <div class="num">1</div>
+      <div>
+        <h2>What this program is</h2>
+        <p>Modeled on how Kumon works — not worksheets for busywork, but mastery in tiny, timed steps.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="grid2">
+        <div>
+          <h3 style="margin:0 0 8px">Daily, short, and timed</h3>
+          <p style="margin:0;color:var(--muted);font-size:15px">One little lesson at a time. Lessons are timed — not to rush her, but to build fluency. When the answers come quickly <em>and</em> correctly, the skill is really hers.</p>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px">Repeat until it's solid</h3>
+          <p style="margin:0;color:var(--muted);font-size:15px">A set only counts as <strong style="color:var(--ink)">mastered at 95%+ and fast</strong>. If she doesn't hit the mark yet, she repeats the set with fresh questions — same skill, new numbers and prompts — until she does. Then she advances.</p>
+        </div>
+      </div>
+      <p style="margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)">That “repeat to mastery” loop is the whole idea. It can feel repetitive in the moment, but it's what turns “I can do it with help” into “I can do it on my own, quickly.”</p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section>
+    <div class="section-head">
+      <div class="num">2</div>
+      <div>
+        <h2>How it works, day to day</h2>
+        <p>For Siya it's one tap. For you, here's what happens behind it.</p>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-icon">📱</div>
+        <h3>1. She opens her link</h3>
+        <p>Siya opens her own kid page on her device. It shows today's lesson — no parent menus, no settings, just her work.</p>
+      </div>
+      <div class="step">
+        <div class="step-icon">✏️</div>
+        <h3>2. She does the lesson &amp; submits</h3>
+        <p>She works through the set, can attach a photo of her paper working-out (“show your work”), then taps <strong>Submit</strong>. Her page now sends her answers and show-your-work photos straight to the family tracker automatically on Submit — no extra steps, with a short code like <em>SIYA-XXXX</em>.</p>
+      </div>
+      <div class="step">
+        <div class="step-icon">✓</div>
+        <h3>3. It gets checked &amp; logged</h3>
+        <p>Muse verifies her writing and photos twice a day, and every submission is checked before it counts. Passed sets unlock the next one, and verified results appear in the Live progress section at the top of this page. Not yet? She repeats with fresh questions.</p>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div class="rule"><strong>Math &amp; multiple choice</strong> Graded exactly, answer by answer.</div>
+      <div class="rule"><strong>Writing</strong> Read and checked, with feedback — not just a score.</div>
+      <div class="rule"><strong>Show-your-work photos</strong> Reviewed alongside her answers.</div>
+    </div>
+  </section>
+
+  <!-- CURRICULUM -->
+  <section>
+    <div class="section-head">
+      <div class="num">3</div>
+      <div>
+        <h2>The full path — 8 levels each</h2>
+        <p>64 sets in total. She starts at Level 1 in both subjects (marked below) and works up at her own pace.</p>
+      </div>
+    </div>
+
+    <div class="curr">
+      <div class="curr-col">
+        <header>
+          <h3>🔢 Math</h3>
+          <p>Number sense → fluency → fractions → 4th grade bridge</p>
+        </header>
+        <div class="level active"><div class="level-num">1</div><div><b>Number Sense &amp; Add / Subtract</b><span>Place value, carrying &amp; borrowing</span></div><span class="here">Starts here</span></div>
+        <div class="level"><div class="level-num">2</div><div><b>Multiplication</b><span>Times tables and beyond</span></div></div>
+        <div class="level"><div class="level-num">3</div><div><b>Division</b><span>Sharing fairly, division facts</span></div></div>
+        <div class="level"><div class="level-num">4</div><div><b>Multi-digit &amp; Long Division</b><span>Bigger numbers, multi-step work</span></div></div>
+        <div class="level"><div class="level-num">5</div><div><b>Fractions</b><span>Parts, equivalence, adding fractions</span></div></div>
+        <div class="level"><div class="level-num">6</div><div><b>Decimals &amp; Money</b><span>Decimal place value, real-world money</span></div></div>
+        <div class="level"><div class="level-num">7</div><div><b>Measurement &amp; Geometry</b><span>Units, area, shapes &amp; angles</span></div></div>
+        <div class="level"><div class="level-num">8</div><div><b>4th Grade Bridge</b><span>Ready for what's next</span></div></div>
+      </div>
+
+      <div class="curr-col">
+        <header>
+          <h3>📖 Reading &amp; Writing</h3>
+          <p>Sentences → paragraphs → independent writing</p>
+        </header>
+        <div class="level active"><div class="level-num">1</div><div><b>Sentences</b><span>Complete ideas, punctuation</span></div><span class="here">Starts here</span></div>
+        <div class="level"><div class="level-num">2</div><div><b>Stronger Sentences</b><span>Detail, variety, word choice</span></div></div>
+        <div class="level"><div class="level-num">3</div><div><b>Paragraphs</b><span>Topic sentences &amp; supporting details</span></div></div>
+        <div class="level"><div class="level-num">4</div><div><b>Paragraphs That Flow</b><span>Transitions &amp; organization</span></div></div>
+        <div class="level"><div class="level-num">5</div><div><b>Multi-Paragraph</b><span>Planning longer pieces</span></div></div>
+        <div class="level"><div class="level-num">6</div><div><b>Essays &amp; Dialogue</b><span>Structure, voice, conversation</span></div></div>
+        <div class="level"><div class="level-num">7</div><div><b>Independent Writer I</b><span>Writing with less scaffolding</span></div></div>
+        <div class="level"><div class="level-num">8</div><div><b>Independent Writer II</b><span>Confident, independent writing</span></div></div>
+      </div>
+    </div>
+
+    <p style="margin:14px 2px 0;font-size:14px;color:var(--muted)">Each level has 4 sets (A–D). Finishing a level in one subject doesn't hold up the other — Math and Reading move independently, at the pace each one needs.</p>
+  </section>
+
+  <!-- BOTTOM CTA + NOTE -->
+  <div class="cta-bar" style="margin-top:36px">
+    <div>
+      <h2>Siya's lessons, ready when she is</h2>
+      <p>Bookmark this on her device, or open it yourself to see exactly what she'll be working on.</p>
+    </div>
+    <a class="btn" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open Siya's lessons →</a>
+  </div>
+
+  <div class="note">
+    <div style="font-size:22px;line-height:1">💡</div>
+    <p><strong>About live updates:</strong> The Live progress section at the top pulls the latest verified progress from the family tracker each time this page opens. Submissions are verified twice a day, so a lesson Siya just finished may not appear until the next check. The Nov 29, 2026 section is kept as her starting point for comparison.</p>
+  </div>
+
+  <footer>
+    <strong>Questions?</strong> Reach out to Deven — he's running the tech side of this for the family.<br>
+    Starting point • November 29, 2026 • Live progress loads at the top • View only — no login needed
+  </footer>
+
+</div>
+<script>
+(function(){
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbx2x4704F3oSkNrdUUejl3bgpV6xFo1NF9jiXZtoWVLM_qFxSblT5HZpFWhMXdogZkjag/exec?action=progress';
+  var container = document.getElementById('liveContent');
+  var badge = document.getElementById('liveBadge');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function fmtDate(v){
+    if(!v) return '—';
+    var d = new Date(v);
+    if(isNaN(d.getTime())) return esc(v);
+    try{ return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){ return d.toDateString(); }
+  }
+  function fallback(){
+    if(badge){ badge.textContent='Snapshot'; badge.classList.add('is-fallback'); }
+    container.innerHTML = '<div class="live-fallback-note">Live progress couldn\'t load right now — showing the last snapshot from Nov 29, 2026.</div>' +
+      '<div class="live-subjects"><div class="live-subject"><small>Math</small><h3>Level 1 · Set 1A</h3><p>0 sets mastered<br>Last updated: Nov 29, 2026</p></div>' +
+      '<div class="live-subject"><small>Reading &amp; Writing</small><h3>Level 1 · Starting set</h3><p>0 sets mastered<br>Last updated: Nov 29, 2026</p></div></div>' +
+      '<div class="live-results"><h3>Latest verified results</h3><div class="live-empty" style="margin:0">No lessons verified yet — Siya\'s first results will appear here.</div></div>';
+  }
+  function render(data){
+    var progress = Array.isArray(data.progress) ? data.progress.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
+    var results = Array.isArray(data.results) ? data.results.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
+    var html = '';
+    if(progress.length){
+      html += '<div class="live-subjects">';
+      progress.forEach(function(r){
+        var subject = esc(r[0]||'Subject');
+        var level = esc(r[1]||'—');
+        var set = esc(r[2]||'—');
+        var mastered = esc(r[3]===''||r[3]==null?'0':r[3]);
+        html += '<div class="live-subject"><small>'+subject+'</small><h3>Level '+level+' · Set '+set+'</h3><p>'+mastered+' set'+(String(mastered)==='1'?'':'s')+' mastered<br>Last updated: '+fmtDate(r[4])+'</p></div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="live-subjects"><div class="live-subject"><small>Math</small><h3>Level 1 · Set 1A</h3><p>0 sets mastered</p></div><div class="live-subject"><small>Reading &amp; Writing</small><h3>Level 1 · Starting set</h3><p>0 sets mastered</p></div></div>';
+    }
+    html += '<div class="live-results"><h3>Latest verified results</h3>';
+    if(!results.length){
+      html += '<div class="live-empty" style="margin:0">No lessons verified yet — Siya\'s first results will appear here.</div>';
+    } else {
+      var recent = results.slice().reverse().slice(0,8);
+      recent.forEach(function(r){
+        var code = esc(r[0]||'Lesson');
+        var when = fmtDate(r[1]);
+        var verdictRaw = String(r[2]||'').trim();
+        var verdict = verdictRaw.toUpperCase();
+        var cls = verdict.indexOf('PASS')>-1 ? 'pass' : 'repeat';
+        var label = verdict || 'VERIFIED';
+        var score = r[3]===''||r[3]==null?'':esc(r[3])+(String(r[3]).indexOf('%')>-1?'':'%');
+        var notes = esc(r[4]||'');
+        var next = esc(r[5]||'');
+        html += '<div class="result-item"><div class="result-top"><span class="result-code">'+code+'</span><span class="verdict '+cls+'">'+esc(label)+'</span></div><div class="result-meta">'+when+(score?' · Score: '+score:'')+(notes?' · '+notes:'')+(next?'<br>Next: '+next:'')+'</div></div>';
+      });
+    }
+    html += '</div>';
+    container.innerHTML = html;
+    if(badge){ badge.innerHTML = '<i></i> Live'; }
+  }
+  // Timeout guard
+  var done=false;
+  var timer=setTimeout(function(){ if(!done){ done=true; fallback(); } }, 12000);
+  fetch(ENDPOINT).then(function(res){ return res.json(); }).then(function(data){
+    if(done) return; done=true; clearTimeout(timer);
+    if(!data || data.ok!==true){ fallback(); return; }
+    render(data);
+  }).catch(function(){ if(!done){ done=true; clearTimeout(timer); fallback(); } });
+})();
+</script>
+</body>
+</html>
