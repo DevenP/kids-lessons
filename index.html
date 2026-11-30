@@ -296,8 +296,8 @@
 
     <section class="note">
       <h3>📬 How submitting works</h3>
-      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
-      <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned all come from your tracker profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
+      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
+      <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned are all saved to your profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
     </section>
 
     <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
@@ -1109,7 +1109,7 @@ function renderPlacementBanner(){
   }
   if(state.placement||state.serverPlacementDone){
     host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span><a href="#" class="textlink" id="placementRetakeLink">Grown-ups: allow a retake</a></div>'
-      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake starts a fresh Placement Check. When the new placement is submitted, it replaces the current starting estimate — the newest placement in the tracker is the one that counts.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
+      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake starts a fresh Placement Check. When the new placement is submitted, it replaces the current starting estimate — the newest placement is the one that counts.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
     var rl=document.getElementById("placementRetakeLink");
     if(rl)rl.addEventListener("click",function(ev){
       ev.preventDefault();
@@ -1697,7 +1697,7 @@ function submitLesson(){
     showYourWorkPhoto:(lesson.photos&&lesson.photos.length)?lesson.photos[0].dataUrl:null,
     showYourWorkPhotoName:(lesson.photos&&lesson.photos.length)?(lesson.photos[0].name||null):null,
     showYourWorkPhotoCount:lesson.photos?lesson.photos.length:0,
-    note:"Sent to the tracker to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
+    note:"Sent to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
   };
   lesson.payload=payload;
   var sb0=document.getElementById("submitBtn");if(sb0)sb0.disabled=true;
@@ -2017,7 +2017,7 @@ function submitPlacement(){
     showYourWorkPhoto:(placementSession.photos&&placementSession.photos.length)?placementSession.photos[0].dataUrl:null,
     showYourWorkPhotoName:(placementSession.photos&&placementSession.photos.length)?(placementSession.photos[0].name||null):null,
     showYourWorkPhotoCount:placementSession.photos?placementSession.photos.length:0,
-    note:"Sent to the tracker to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
+    note:"Sent to be checked. Official progress is saved only after checking. This full copy is kept only as a last-resort backup download if sending fails."
   };
   var sb0=document.getElementById("pSubmitBtn");if(sb0)sb0.disabled=true;
   function wirePlacementCopyAndBack(){
