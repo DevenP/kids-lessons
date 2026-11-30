@@ -243,7 +243,7 @@
        personal-link notice takes over. Presentation only. -->
   <div id="linkGate" class="linkgate" role="status" aria-live="polite" aria-label="Loading your lessons">
     <div class="lg-star" aria-hidden="true">⭐</div>
-    <div class="lg-kicker">3rd Grade · Math &amp; Reading/Writing</div>
+    <div class="lg-kicker" data-grade-kicker>Math &amp; Reading/Writing</div>
     <h1>Children&rsquo;s Lessons</h1>
     <p class="lg-msg">Getting your lessons ready&hellip;</p>
     <div class="lg-dots" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -268,12 +268,12 @@
   <!-- ============ HOME VIEW ============ -->
   <div id="homeView" class="hidden">
     <header class="tophead">
-      <div class="kicker">3rd Grade · Math &amp; Reading/Writing</div>
+      <div class="kicker" data-grade-kicker>Math &amp; Reading/Writing</div>
       <h1><span data-student-poss>Student&rsquo;s</span> Lessons</h1>
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
-        <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / 64</span>
+        <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / <span id="totalSets"></span></span>
       </div>
     </header>
 
@@ -296,11 +296,11 @@
 
     <section class="note">
       <h3>📬 How submitting works</h3>
-      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
+      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>CODE-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
       <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned are all saved to your profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
     </section>
 
-    <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
+    <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span><span data-grade-footer></span></footer>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -509,6 +509,34 @@ function loadPackScript(src){
     document.head.appendChild(s);
   });
 }
+function gradeLabelForPacks(packs){
+  if(!packs||!packs.length)return null;
+  var map={g1:"1st Grade",g2:"2nd Grade",g3:"3rd Grade",g4:"4th Grade",g5:"5th Grade",g6:"6th Grade",kg:"Kindergarten",k:"Kindergarten"};
+  for(var i=0;i<packs.length;i++){
+    var prefix=String(packs[i]||"").split("-")[0].toLowerCase();
+    if(map[prefix])return map[prefix];
+  }
+  return null;
+}
+function applyGradeLabels(){
+  if(!ACTIVE_STUDENT)return;
+  var label=gradeLabelForPacks(ACTIVE_STUDENT.packs);
+  var kicker=label?(label+" \u00b7 Math & Reading/Writing"):"Math & Reading/Writing";
+  document.querySelectorAll("[data-grade-kicker]").forEach(function(el){el.textContent=kicker;});
+  var footerSuffix="";
+  if(label){
+    var footerLabel=(label.indexOf(" Grade")>-1)?label.replace(" Grade"," grade"):label;
+    footerSuffix=" \u00b7 "+footerLabel;
+  }
+  document.querySelectorAll("[data-grade-footer]").forEach(function(el){el.textContent=footerSuffix;});
+}
+function totalSetCount(){
+  var total=0;
+  [MATH_LEVELS,READ_LEVELS].forEach(function(levels){
+    (levels||[]).forEach(function(lv){total+=(lv&&lv.sets&&lv.sets.length)?lv.sets.length:4;});
+  });
+  return total;
+}
 function applyStudentName(){
   /* Every visible mention of the student's name comes from the active
      config entry — static spots carry data-student-* markers, and engine
@@ -518,6 +546,7 @@ function applyStudentName(){
   document.querySelectorAll("[data-student-name]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name;});
   document.querySelectorAll("[data-student-poss]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name+"\u2019s";});
   document.querySelectorAll("[data-student-code]").forEach(function(el){el.textContent=ACTIVE_STUDENT.codePrefix+"-HXJ5";});
+  applyGradeLabels();
 }
 function showPackError(){
   var gate=document.getElementById("linkGate");
@@ -1166,6 +1195,7 @@ function renderHome(){
   /* Sets finished: verified mastered total when the tracker fetch
      succeeded, otherwise this visit's count. */
   document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
+  var totalSetsEl=document.getElementById("totalSets");if(totalSetsEl)totalSetsEl.textContent=totalSetCount();
   renderPlacementBanner();
   levelList.innerHTML="";
   var showMath=state.tab==="math"||state.tab==="all";
@@ -1596,7 +1626,7 @@ function postToBackend(backendPayload){
 }
 function downloadFallbackFile(payload){
   if(!payload)return;
-  var fileName="siya-"+String(payload.subject).toLowerCase().replace(/[^a-z]+/g,"-")+"-level"+payload.level+"-set"+payload.set+"-"+payload.code+".json";
+  var fileName=((ACTIVE_STUDENT&&ACTIVE_STUDENT.codePrefix)?String(ACTIVE_STUDENT.codePrefix).toLowerCase():"student")+"-"+String(payload.subject).toLowerCase().replace(/[^a-z]+/g,"-")+"-level"+payload.level+"-set"+payload.set+"-"+payload.code+".json";
   var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
   var url=URL.createObjectURL(blob);
   var a=document.createElement("a");a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
@@ -1683,7 +1713,7 @@ function submitLesson(){
 
   var payload={
     type:"siya-lesson-submission",version:1,code:lesson.code,
-    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,grade:"3rd grade",age:9,
+    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,
     subject:lesson.subject==="math"?"Math":"Reading & Writing",
     level:lesson.li+1,set:SET_NAMES[lesson.si],
     lessonTitle:lesson.subject==="math"?lesson.lv.title:lesson.setData.name,
@@ -2004,7 +2034,7 @@ function submitPlacement(){
   var scorePercent=Math.round(((mathCorrect+readCorrect)/totalObjective)*100);
   placementSession.payload={
     type:"siya-placement-submission",version:1,code:placementSession.code,
-    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,grade:"3rd grade",age:9,
+    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,
     subject:"placement",level:placementSession.mathLevel,set:placementSession.readLevel,
     lessonTitle:"Placement Check",levelTitle:"Placement Check",
     submittedAt:new Date().toISOString(),
