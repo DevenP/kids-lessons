@@ -571,6 +571,78 @@ function persistPlacement(){
     if(window.localStorage&&state.placement)window.localStorage.setItem(PLACEMENT_STORAGE_KEY,JSON.stringify(state.placement));
   }catch(e){/* storage blocked/unavailable — in-memory estimate still works this visit */}
 }
+/* ================= In-progress lesson drafts (autosave) =================
+   As Siya types/selects answers in a timed set, her in-progress answers are
+   saved on this device (key "siya-drafts-v1", keyed by subject-level-set,
+   e.g. "math-0-2") following the same on-device pattern as the learned
+   flags above. If she leaves mid-set and opens the same set again, the
+   draft is restored with a "Picked up where you left off" note. A draft is
+   cleared when its submission is successfully sent, so a fresh attempt at
+   an already-submitted set starts clean. Drafts hold answers only — never
+   the timer (a restored set restarts its timer) and never photos.
+   Placement answers are not autosaved; this covers lesson sets only. */
+var DRAFTS_STORAGE_KEY="siya-drafts-v1";
+function loadAllDrafts(){
+  try{
+    var raw=window.localStorage?window.localStorage.getItem(DRAFTS_STORAGE_KEY):null;
+    if(!raw)return {};
+    var parsed=JSON.parse(raw);
+    return (parsed&&typeof parsed==="object")?parsed:{};
+  }catch(e){return {};}
+}
+function saveAllDrafts(drafts){
+  try{
+    if(window.localStorage)window.localStorage.setItem(DRAFTS_STORAGE_KEY,JSON.stringify(drafts));
+  }catch(e){/* storage blocked/unavailable — autosave just won't persist */}
+}
+function getDraft(key){
+  var d=loadAllDrafts()[key];
+  return (d&&typeof d==="object")?d:null;
+}
+function clearDraft(key){
+  var drafts=loadAllDrafts();
+  if(drafts[key]){delete drafts[key];saveAllDrafts(drafts);}
+}
+function persistCurrentDraft(){
+  if(!lesson||lesson.graded||lesson.phase!=="quiz")return;
+  var key=doneKey(lesson.subject,lesson.li,lesson.si);
+  var drafts=loadAllDrafts();
+  var entry={answers:[],mcSel:{},writing:""},i,has=false;
+  if(lesson.subject==="math"){
+    for(i=0;i<lesson.questions.length;i++){var inp=document.getElementById("ans-"+i);var v=inp?inp.value:"";entry.answers.push(v);if(String(v).trim())has=true;}
+  }else{
+    entry.mcSel=JSON.parse(JSON.stringify(lesson.mcSel||{}));
+    if(Object.keys(entry.mcSel).length)has=true;
+    var wb=document.getElementById("writeBox");entry.writing=wb?wb.value:"";
+    if(entry.writing.trim())has=true;
+  }
+  if(has){drafts[key]=entry;saveAllDrafts(drafts);}
+  else if(drafts[key]){delete drafts[key];saveAllDrafts(drafts);}
+}
+function restoreCurrentDraft(){
+  if(!lesson)return;
+  var d=getDraft(doneKey(lesson.subject,lesson.li,lesson.si));
+  if(!d)return;
+  var restored=false,i;
+  if(lesson.subject==="math"){
+    var ans=d.answers||[];
+    for(i=0;i<ans.length;i++){var inp=document.getElementById("ans-"+i);if(inp&&String(ans[i]).trim()){inp.value=ans[i];restored=true;}}
+  }else{
+    var sel=d.mcSel||{};
+    Object.keys(sel).forEach(function(k){
+      var v=sel[k];if(v===null||v===undefined)return;
+      lesson.mcSel[k]=v;restored=true;
+      document.querySelectorAll("#opts-"+k+" .opt").forEach(function(x){if(parseInt(x.getAttribute("data-o"),10)===v)x.classList.add("sel");});
+    });
+    var wb=document.getElementById("writeBox");
+    if(wb&&d.writing&&String(d.writing).trim()){
+      wb.value=d.writing;restored=true;
+      var w=wb.value.trim().split(/\s+/).length;
+      var wc=document.getElementById("wordCount");if(wc)wc.textContent=w+" word"+(w===1?"":"s");
+    }
+  }
+  if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
+}
 var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement()};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photoDataUrl, graded} */
 var placementSession=null; /* {mcSel, photoDataUrl, photoName, code, graded, startStamp, elapsed, backendPayload, payload} */
@@ -907,6 +979,7 @@ function renderLesson(){
   var html="",i,q;
   if(lesson.subject==="math"){
     html+='<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.sub)+' · 10 problems. Do your best, Siya — you can use paper to work them out!</p>';
+    html+='<div class="recap hidden" id="draftNote">Picked up where you left off ✓ — your earlier answers are back below. You can change any of them!</div>';
     for(i=0;i<lesson.questions.length;i++){q=lesson.questions[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+q.q+'</div><div class="ansrow"><input class="ansinput" id="ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Answer '+(i+1)+'" />'+(q.unit?'<span class="unit">'+esc(q.unit)+'</span>':"")+'</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
@@ -914,6 +987,7 @@ function renderLesson(){
   }else{
     var s=lesson.setData;
     html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+'</p>';
+    html+='<div class="recap hidden" id="draftNote">Picked up where you left off ✓ — your earlier answers are back below. You can change any of them!</div>';
     html+='<div class="passage">'+s.passage+'</div>';
     for(i=0;i<s.qs.length;i++){q=s.qs[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+esc(q.q)+'</div><div class="opts" id="opts-'+i+'">';
@@ -923,7 +997,7 @@ function renderLesson(){
     html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, Siya…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
     html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit.</p><img id="workPreview" alt="Photo of Siya&rsquo;s handwritten work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
   }
-  html+='<div class="submitbar"><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
+  html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
   lessonCard.innerHTML=html;
 
   /* wire up */
@@ -935,9 +1009,12 @@ function renderLesson(){
     var qi=b.getAttribute("data-q");lesson.mcSel[qi]=parseInt(b.getAttribute("data-o"),10);
     document.querySelectorAll('#opts-'+qi+' .opt').forEach(function(x){x.classList.remove("sel");});
     b.classList.add("sel");
+    persistCurrentDraft();
   });});
   var wb=document.getElementById("writeBox");
-  if(wb)wb.addEventListener("input",function(){var w=wb.value.trim()?wb.value.trim().split(/\s+/).length:0;document.getElementById("wordCount").textContent=w+" word"+(w===1?"":"s");});
+  if(wb)wb.addEventListener("input",function(){var w=wb.value.trim()?wb.value.trim().split(/\s+/).length:0;document.getElementById("wordCount").textContent=w+" word"+(w===1?"":"s");persistCurrentDraft();});
+  document.querySelectorAll(".ansinput").forEach(function(inp){inp.addEventListener("input",persistCurrentDraft);});
+  restoreCurrentDraft();
   document.getElementById("submitBtn").addEventListener("click",submitLesson);
 }
 photoInput.addEventListener("change",function(){
@@ -1083,9 +1160,39 @@ function downloadFallbackFile(payload){
   var a=document.createElement("a");a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},4000);
 }
+function countLessonAttempts(){
+  if(!lesson)return 0;
+  var n=0,i;
+  if(lesson.subject==="math"){
+    for(i=0;i<lesson.questions.length;i++){var inp=document.getElementById("ans-"+i);if(inp&&String(inp.value).trim())n++;}
+  }else{
+    for(i=0;i<lesson.setData.qs.length;i++){if(lesson.mcSel[i]!==undefined)n++;}
+    var wb=document.getElementById("writeBox");if(wb&&String(wb.value).trim())n++;
+  }
+  return n;
+}
 function submitLesson(){
   if(!lesson||lesson.graded)return;
+  /* Zero-attempt guard (mirrors the placement guard): an untouched lesson
+     is not a submission. Grading blanks would send a bogus 0% result to
+     the tracker, so require at least one real attempt — a typed answer, a
+     picked option, or some writing — before anything is graded, coded,
+     or sent. Partial attempts submit normally. */
+  if(countLessonAttempts()===0){
+    var errBox=document.getElementById("submitError");
+    if(errBox){errBox.className="feedback show no";errBox.textContent="You haven't answered anything yet — give it a try first! Even a guess is a great start.";errBox.scrollIntoView({behavior:"smooth",block:"center"});}
+    return;
+  }
+  var errClear=document.getElementById("submitError");
+  if(errClear){errClear.className="feedback";errClear.textContent="";}
   lesson.graded=true;
+  /* Double-submit guard: lock the button synchronously, before any async
+     photo prep or the POST, so a double-tap during the whole in-flight
+     window can't create a duplicate tracker row. The graded flag above is
+     the second layer; the button stays disabled through Sending/Success
+     and is only replaced by the Retry button on the error path. */
+  var sbStart=document.getElementById("submitBtn");
+  if(sbStart){sbStart.disabled=true;sbStart.textContent="Sending…";}
   clearInterval(lesson.timerId);
   lesson.elapsed=Math.floor((Date.now()-lesson.startStamp)/1000);
   lesson.code=makeCode();
@@ -1168,6 +1275,7 @@ function submitLesson(){
       +'<p class="score">'+scoreLine+'</p>'
       +'<p style="font-weight:700" id="sendStatus">Sending your work for checking…</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
       +'<div class="submitbar"><button class="btn btn-submit" type="button" disabled>Sending…</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
     wireCopyAndBack();
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1179,6 +1287,7 @@ function submitLesson(){
       +'<p style="font-weight:800">Submitted ✓ — your work was sent for checking.</p>'
       +'<p style="font-weight:600">Muse will check it, and your official progress will be saved after verification.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
       +'<div class="submitbar"><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
     wireCopyAndBack();
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1190,12 +1299,13 @@ function submitLesson(){
       +'<p style="font-weight:800;color:var(--bad)">Couldn&rsquo;t send — check internet and tap Retry</p>'
       +'<p style="font-weight:600">Don&rsquo;t worry — your work is still here on this page and has not been lost. Retry sends the exact same work and the same code.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
       +'<div class="submitbar"><button class="btn btn-submit" id="retryBtn" type="button">↻ Retry sending</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>'
       +'<p style="margin-top:12px;font-weight:600;font-size:.92rem">Still can&rsquo;t send? <a href="#" id="fallbackLink">Download a backup file (last resort)</a> and keep it until you can send it another way.</p>'
       +'<p id="fallbackMsg" style="font-weight:700;margin-top:8px"></p>';
     wireCopyAndBack();
     var rb2=document.getElementById("retryBtn");
-    if(rb2)rb2.addEventListener("click",function(){attemptSend();});
+    if(rb2)rb2.addEventListener("click",function(){rb2.disabled=true;rb2.textContent="Sending…";attemptSend();});
     var fl=document.getElementById("fallbackLink");
     if(fl)fl.addEventListener("click",function(ev){
       ev.preventDefault();
@@ -1211,6 +1321,7 @@ function submitLesson(){
     if(!bp){renderError();return;}
     postToBackend(bp).then(function(){
       /* no-cors: response is opaque, so a completed request counts as sent */
+      if(lesson)clearDraft(doneKey(lesson.subject,lesson.li,lesson.si));
       renderSuccess();
     }).catch(function(){
       renderError();
@@ -1403,6 +1514,11 @@ function submitPlacement(){
   }
   if(errBox){errBox.className="feedback";errBox.textContent="";}
   placementSession.graded=true;
+  /* Double-submit guard: lock the placement button synchronously for the
+     whole in-flight window (the graded flag above is the second layer);
+     it is only replaced by the Retry button on the error path. */
+  var pSbStart=document.getElementById("pSubmitBtn");
+  if(pSbStart){pSbStart.disabled=true;pSbStart.textContent="Sending…";}
   placementSession.elapsed=Math.floor((Date.now()-placementSession.startStamp)/1000);
   placementSession.code=makeCode();
   var i,answers=[],mathCorrect=0,band=[0,0,0];
@@ -1474,6 +1590,7 @@ function submitPlacement(){
       +'<p class="score">'+spotsLine()+'</p>'
       +'<p style="font-weight:700" id="pSendStatus">Sending your placement for checking…</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact placement check later.</p>'
       +'<div class="submitbar"><button class="btn btn-submit" type="button" disabled>Sending…</button><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>';
     wirePlacementCopyAndBack();
     placementResultBox.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1484,6 +1601,7 @@ function submitPlacement(){
       +'<p class="score">'+spotsLine()+" — your grown-ups will see these too.</p>"
       +'<p style="font-weight:600">Your placement was sent for checking. Muse will confirm your starting spots, and your official progress will be saved after verification. Look for the ▶ Start here markers on your lesson list!</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact placement check later.</p>'
       +'<div class="submitbar"><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>';
     wirePlacementCopyAndBack();
     placementResultBox.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1495,12 +1613,13 @@ function submitPlacement(){
       +'<p style="font-weight:800;color:var(--bad)">Couldn&rsquo;t send — check internet and tap Retry</p>'
       +'<p style="font-weight:600">Don&rsquo;t worry — your work is still here on this page and has not been lost. Retry sends the exact same work and the same code.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
+      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact placement check later.</p>'
       +'<div class="submitbar"><button class="btn btn-submit" id="pRetryBtn" type="button">↻ Retry sending</button><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>'
       +'<p style="margin-top:12px;font-weight:600;font-size:.92rem">Still can&rsquo;t send? <a href="#" id="pFallbackLink">Download a backup file (last resort)</a> and keep it until you can send it another way.</p>'
       +'<p id="pFallbackMsg" style="font-weight:700;margin-top:8px"></p>';
     wirePlacementCopyAndBack();
     var rb2=document.getElementById("pRetryBtn");
-    if(rb2)rb2.addEventListener("click",function(){attemptPlacementSend();});
+    if(rb2)rb2.addEventListener("click",function(){rb2.disabled=true;rb2.textContent="Sending…";attemptPlacementSend();});
     var fl=document.getElementById("pFallbackLink");
     if(fl)fl.addEventListener("click",function(ev){
       ev.preventDefault();
