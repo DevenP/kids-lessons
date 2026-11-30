@@ -254,7 +254,7 @@
     <section class="note">
       <h3>📬 How submitting works</h3>
       <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
-      <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. This device also remembers which skills you&rsquo;ve already learned, so next time you&rsquo;ll get a quick review instead of the full lesson again — that&rsquo;s just to save you time, not your official progress record.</p>
+      <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned all come from your tracker profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
     </section>
 
     <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
@@ -408,15 +408,17 @@ function fillName(text,entry){
 function fillNameAuto(text){
   return fillName(text,pickContentName());
 }
-/* Per-student on-device storage: every store below is namespaced by the
-   active student's opaque id ("<base>-<studentId>"), so two students sharing one
-   device never mix learned flags, placement estimates, or drafts.
-   Migration: for Siya's id only (LEGACY_STUDENT_ID), if the namespaced key
-   is empty but the legacy un-namespaced key exists (her pre-refactor
-   device data), the legacy value is adopted — copied to the namespaced
-   key and used — so her current device state survives untouched. Other
-   students never read the legacy keys. With no valid student, stores
-   read as empty and writes are no-ops. */
+/* Per-student on-device storage — used ONLY for unfinished lesson
+   drafts, the one thing localStorage still holds. The store is
+   namespaced by the active student's opaque id ("<base>-<studentId>"),
+   so two students sharing one device never mix drafts.
+   Migration: for Siya's id only (LEGACY_STUDENT_ID), if the namespaced
+   key is empty but the legacy un-namespaced key exists (her
+   pre-refactor device data), the legacy value is adopted — copied to
+   the namespaced key and used. Other students never read the legacy
+   keys. With no valid student, stores read as empty and writes are
+   no-ops. (The same namespacing is used by cleanupObsoleteStores() to
+   delete the retired placement/learned/attempts keys.) */
 function namespacedKey(base){return base+"-"+(ACTIVE_STUDENT_ID||"none");}
 function readStore(base){
   try{
@@ -491,6 +493,10 @@ function showLinkRequired(){
 }
 function boot(){
   if(!HAS_VALID_STUDENT||!ACTIVE_STUDENT){showLinkRequired();return;}
+  /* Delete the obsolete on-device profile stores (placement, learned,
+     attempts) for this student: profile state comes from the tracker
+     only now, and only unfinished drafts remain in localStorage. */
+  cleanupObsoleteStores();
   applyStudentName();
   var hv=document.getElementById("homeView");
   if(hv)hv.classList.remove("hidden");
@@ -502,62 +508,43 @@ function boot(){
 }
 
 /* ================= App state =================
+   The tracker is the ONLY source of profile state. Placement status,
+   learned/attempted flags, and submitted-attempt counts all derive
+   from the verified progress fetch on load (see applyVerifiedProgress)
+   — nothing about the profile is read from or written to localStorage.
+   Within a visit, attempts and teaching completions are also tracked
+   in memory only (state.sessionAttempts / state.learned), so an
+   immediate same-session retake still shifts its math seed and a set
+   taught this visit opens in Review; that memory vanishes when the
+   page closes and is rebuilt from the tracker on the next load.
    state.stars and state.done are this visit's stars and finished sets —
    they reset when the page closes. Lifetime banked stars live in the
    tracker instead: the verified fetch fills state.bankedStars /
    state.bankedByLesson (null when the backend sent no stars data, in
-   which case displays fall back to the visit-only numbers). The
-   "learned" flags are different: they persist on this device in
-   localStorage (keyed by subject-level-set, e.g. "math-0-2") so a set Siya
-   has already been taught opens to the compact Review screen on later
-   visits instead of forcing the full Learn First teaching again. This is
-   only a teaching shortcut on her device — it is NOT her official progress,
-   which is still saved only after verification in the parent system. */
-var LEARNED_STORAGE_KEY="siya-learned-v1";
-function loadLearned(){
-  var out={};
-  try{
-    var raw=readStore(LEARNED_STORAGE_KEY);
-    if(!raw)return out;
-    var parsed=JSON.parse(raw);
-    if(!parsed||typeof parsed!=="object")return out;
-    Object.keys(parsed).forEach(function(k){
-      if(parsed[k]&&/^(math|read)-\d+-\d+$/.test(k))out[k]=true;
-    });
-  }catch(e){/* storage blocked/unavailable — fall back to in-memory only */}
-  return out;
-}
-function persistLearned(){
-  writeStore(LEARNED_STORAGE_KEY,JSON.stringify(state.learned));
+   which case displays fall back to the visit-only numbers).
+   The only thing localStorage still holds is unfinished lesson
+   DRAFTS (see the drafts section below). */
+/* Obsolete per-student profile stores from the on-device era. On load
+   they are deleted (cleanupObsoleteStores) so no stale placement,
+   learned, or attempt data lingers on any device. */
+var OBSOLETE_STORAGE_KEYS=["siya-learned-v1","siya-placement-v1","siya-attempts-v1"];
+function cleanupObsoleteStores(){
+  if(!HAS_VALID_STUDENT)return;
+  OBSOLETE_STORAGE_KEYS.forEach(function(base){
+    try{if(window.localStorage)window.localStorage.removeItem(namespacedKey(base));}catch(e){}
+  });
 }
 function markLearned(key){
+  /* Session memory only — never persisted. On the next load, whether
+     a set counts as learned is re-derived from the tracker (the
+     server attempts map / verified mastery). */
   state.learned[key]=true;
-  persistLearned();
-}
-/* Placement estimates persist on this device (key "siya-placement-v1") so
-   the home page can collapse the placement card and mark her starting sets.
-   Like the learned flags, this is guidance on her device only — official
-   progress is still saved only after verification in the tracker. */
-var PLACEMENT_STORAGE_KEY="siya-placement-v1";
-function loadPlacement(){
-  try{
-    var raw=readStore(PLACEMENT_STORAGE_KEY);
-    if(!raw)return null;
-    var parsed=JSON.parse(raw);
-    if(!parsed||typeof parsed!=="object")return null;
-    var ml=parseInt(parsed.mathLevel,10),rl=parseInt(parsed.readLevel,10);
-    if(!(ml>=1&&ml<=3)||!(rl>=1&&rl<=3))return null;
-    return {mathLevel:ml,readLevel:rl,code:parsed.code||null,date:parsed.date||null};
-  }catch(e){return null;}
-}
-function persistPlacement(){
-  if(state.placement)writeStore(PLACEMENT_STORAGE_KEY,JSON.stringify(state.placement));
 }
 /* ================= In-progress lesson drafts (autosave) =================
    As Siya types/selects answers in a timed set, her in-progress answers are
    saved on this device (key "siya-drafts-v1", keyed by subject-level-set,
-   e.g. "math-0-2") following the same on-device pattern as the learned
-   flags above. If she leaves mid-set and opens the same set again, the
+   e.g. "math-0-2") — drafts are the ONLY thing localStorage holds now;
+   all profile state comes from the tracker. If she leaves mid-set and opens the same set again, the
    draft is restored with a "Picked up where you left off" note. A draft is
    cleared when its submission is successfully sent, so a fresh attempt at
    an already-submitted set starts clean. Drafts hold answers only — never
@@ -580,9 +567,15 @@ function getDraft(key){
   return (d&&typeof d==="object")?d:null;
 }
 /* ================= Submitted-attempt counts (retakes) =================
-   How many times each set has been submitted on this device, stored in
-   the same per-student on-device area as drafts (key "siya-attempts-v1",
-   keyed by subject-level-set). The count drives the math generator
+   How many times each set has been submitted, per the tracker: the
+   verified fetch fills state.serverAttempts from the payload's
+   attempts map (script v5.6+: data.attempts[studentId][lesson_id],
+   counting that student's submissions per lesson over the FULL
+   history, placement excluded). Attempts submitted during THIS visit
+   are added in memory only (state.sessionAttempts), so an immediate
+   same-session retake still shifts its seed; nothing is stored on the
+   device. If the payload has no attempts field, server counts are 0
+   for this load (original seeds). The count drives the math generator
    seed: a set's FIRST attempt uses the generator's original seed
    exactly as before, and each later attempt (a retake, or reopening a
    set that was already submitted) shifts the seed so the math problems
@@ -591,24 +584,37 @@ function getDraft(key){
    submitted (graded), NOT when it is merely opened — so leaving a set
    mid-attempt and coming back still serves the same questions, and an
    autosaved draft still matches them. */
-var ATTEMPTS_STORAGE_KEY="siya-attempts-v1";
-function loadAllAttempts(){
-  try{
-    var raw=readStore(ATTEMPTS_STORAGE_KEY);
-    if(!raw)return {};
-    var parsed=JSON.parse(raw);
-    return (parsed&&typeof parsed==="object")?parsed:{};
-  }catch(e){return {};}
-}
 function submittedAttemptCount(subject,li,si){
-  var n=parseInt(loadAllAttempts()[doneKey(subject,li,si)],10);
-  return (isNaN(n)||n<0)?0:n;
+  var key=doneKey(subject,li,si);
+  var server=parseInt(state.serverAttempts[key],10);
+  if(isNaN(server)||server<0)server=0;
+  var session=parseInt(state.sessionAttempts[key],10);
+  if(isNaN(session)||session<0)session=0;
+  return server+session;
 }
 function recordSubmittedAttempt(subject,li,si){
-  var all=loadAllAttempts();
   var key=doneKey(subject,li,si);
-  all[key]=submittedAttemptCount(subject,li,si)+1;
-  writeStore(ATTEMPTS_STORAGE_KEY,JSON.stringify(all));
+  var cur=parseInt(state.sessionAttempts[key],10);
+  state.sessionAttempts[key]=(isNaN(cur)||cur<0?0:cur)+1;
+}
+/* Fill state.serverAttempts from the progress payload's attempts map:
+   { "<studentId>": { "math-L1-A": 2, ... } }, keyed by lesson_id.
+   Only this student's entry is read; lesson ids are mapped to set
+   keys via lessonIdToSetKey (PLACEMENT / unparseable ids are dropped).
+   An absent attempts field leaves every count at 0 for this load. */
+function applyServerAttempts(data){
+  state.serverAttempts={};
+  if(!data||typeof data!=="object")return;
+  var field=(data.attempts&&typeof data.attempts==="object")?data.attempts:((data.Attempts&&typeof data.Attempts==="object")?data.Attempts:null);
+  if(!field)return;
+  var mine=field[ACTIVE_STUDENT_ID];
+  if(!mine||typeof mine!=="object")return;
+  Object.keys(mine).forEach(function(lessonId){
+    var key=lessonIdToSetKey(lessonId);
+    if(!key)return;
+    var n=parseInt(mine[lessonId],10);
+    if(!isNaN(n)&&n>0)state.serverAttempts[key]=n;
+  });
 }
 function clearDraft(key){
   var drafts=loadAllDrafts();
@@ -654,7 +660,15 @@ function restoreCurrentDraft(){
   }
   if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
 }
-var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
+/* state.learned / state.placement start EMPTY on every load: learned
+   flags are session memory only, and placement is filled solely by
+   the verified fetch (applyVerifiedProgress) — or, for the rest of
+   the visit, by a placement submitted this session. profileFetchStatus
+   tracks the load-time fetch: "pending" while it is in flight (the
+   placement card shows a neutral checking state), "done" once the
+   tracker answered, "failed" when it could not be reached (placement
+   is then treated as not confirmed — the Start card shows). */
+var state={stars:0,done:{},learned:{},tab:"math",placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -690,7 +704,8 @@ function doneKey(subject,li,si){return subject+"-"+li+"-"+si;}
      verdict marks work completed — via its next_lesson pointer when
      that parses, and via the endpoint's submissions feed (present in
      newer script versions) joining the result code to its lesson_id.
-   Any failure or timeout leaves today's on-device behavior untouched:
+   Any failure or timeout leaves the page on its plain defaults
+   (Level 1 Set A targets, full Learn First, placement not confirmed):
    the fetch never blocks first render and never shows an error. */
 function verifiedSubjectOf(v){
   var s=String(v==null?"":v).toLowerCase();
@@ -729,7 +744,7 @@ function isVerifiedMastered(key){
   return !!(state.verifiedDone&&state.verifiedDone[key]);
 }
 /* Map a submissions-feed lesson_id (e.g. "math-L1-A" / "reading-L2-C",
-   built by buildBackendPayload) to the on-device set key
+   built by buildBackendPayload) to the internal set key
    ("math-0-0" / "read-1-2"). Returns null for PLACEMENT and for
    anything unparseable, so placement rows never pollute attempt counts. */
 function lessonIdToSetKey(lessonId){
@@ -751,35 +766,48 @@ function lessonIdToSetKey(lessonId){
   if(levels&&levels.length&&li>=levels.length)return null;
   return doneKey(subject,li,si);
 }
-/* Merge server submission counts into the on-device attempt counts:
-   for each set, effective count = max(local, server submissions for
-   that set). Persisted back so the retake seed shift is consistent
-   across devices. Count 0 (first-ever attempt) is never created here,
-   so first attempts keep the original seed exactly as before. */
-function mergeServerAttemptCounts(studentSubs){
-  if(!Array.isArray(studentSubs)||!studentSubs.length)return;
-  var serverCounts={};
-  studentSubs.forEach(function(sb){
+/* Pick the LATEST placement submission from a student's submissions
+   feed: the entry with the newest date/timestamp field when one is
+   parseable, otherwise the last PLACEMENT entry in feed order. */
+function latestPlacementSubmission(studentSubs){
+  var best=null,bestStamp=null;
+  (studentSubs||[]).forEach(function(sb){
     if(!sb||typeof sb!=="object")return;
-    var key=lessonIdToSetKey(sb.lesson_id||sb.lessonId||"");
-    if(!key){
-      /* Fall back to structured level/set fields when lesson_id is absent. */
-      var subj=verifiedSubjectOf(sb.subject||"");
-      var lv=verifiedLevelOf(sb.level);
-      var st=verifiedSetOf(sb.set);
-      if(subj&&lv!==null&&lv>=1&&st!==null)key=doneKey(subj,lv-1,st);
+    if(String(sb.lesson_id||sb.lessonId||"").trim().toUpperCase()!=="PLACEMENT")return;
+    var stamp=null;
+    var raw=sb.submitted_at||sb.submittedAt||sb.timestamp||sb.created_at||sb.date||null;
+    if(raw){var t=Date.parse(raw);if(!isNaN(t))stamp=t;}
+    if(best===null||stamp===null||bestStamp===null||stamp>=bestStamp){best=sb;bestStamp=stamp;}
+  });
+  return best;
+}
+/* Recompute placement starting levels from a PLACEMENT submission's
+   recorded answers, using the same band rules as the live placement
+   (placementMathStart / placementReadStart): math answers in order
+   form three bands of 4; reading answers count correct picks. The
+   feed's answers may be an array or a JSON string; each entry carries
+   a section ("math"/"reading") and either an ok flag or given/correct
+   values to compare. Returns null when no usable answers are present. */
+function placementLevelsFromAnswers(answersRaw){
+  var answers=answersRaw;
+  if(typeof answers==="string"){try{answers=JSON.parse(answers);}catch(e){answers=null;}}
+  if(!Array.isArray(answers)||!answers.length)return null;
+  var band=[0,0,0],mathSeen=0,readCorrect=0,readSeen=0;
+  answers.forEach(function(a){
+    if(!a||typeof a!=="object")return;
+    var section=String(a.section||a.subject||"").toLowerCase();
+    var ok=(a.ok===true||a.ok===1||String(a.ok).toLowerCase()==="true");
+    if(!ok&&a.given!=null&&a.correct!=null)ok=ansEqual(a.given,a.correct);
+    if(section.indexOf("math")>-1||(!section&&mathSeen<PLACEMENT_MATH.length)){
+      if(ok&&mathSeen<PLACEMENT_MATH.length)band[Math.floor(mathSeen/4)]++;
+      mathSeen++;
+    }else if(section.indexOf("read")>-1){
+      if(ok)readCorrect++;
+      readSeen++;
     }
-    if(key)serverCounts[key]=(serverCounts[key]||0)+1;
   });
-  if(!Object.keys(serverCounts).length)return;
-  var all=loadAllAttempts();
-  var changed=false;
-  Object.keys(serverCounts).forEach(function(k){
-    var cur=parseInt(all[k],10);
-    if(isNaN(cur)||cur<0)cur=0;
-    if(serverCounts[k]>cur){all[k]=serverCounts[k];changed=true;}
-  });
-  if(changed)writeStore(ATTEMPTS_STORAGE_KEY,JSON.stringify(all));
+  if(!mathSeen&&!readSeen)return null;
+  return {mathLevel:placementMathStart(band[0],band[1],band[2]),readLevel:placementReadStart(readCorrect)};
 }
 function markVerifiedBefore(subject,li,si,doneMap){
   var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
@@ -907,55 +935,46 @@ function applyVerifiedProgress(data){
       }
     }
   }
-  /* ---- Server-as-source-of-truth reconciliation (successful fetch only) ----
+  /* ---- Server-only profile state (successful fetch only) ----
      Every failure path in fetchVerifiedProgress() returns before this
-     point, so local state is never touched when the tracker is
-     unreachable. */
-  /* 2. Attempt counts / retake seeds: merge server submission counts. */
-  mergeServerAttemptCounts(studentSubs);
-  /* 1. Placement: server evidence = a PLACEMENT submission for this
-     student OR any Progress row for this student. */
-  var placementSub=null;
-  studentSubs.forEach(function(sb){
-    if(String(sb.lesson_id||"").trim().toUpperCase()==="PLACEMENT")placementSub=sb;
-  });
+     point, so a failed fetch never invents profile state: placement
+     stays unconfirmed and counts stay at this session's memory. */
+  /* Attempt counts / retake seeds come from the payload's attempts
+     map (full history) — see applyServerAttempts. */
+  applyServerAttempts(data);
+  /* Placement: server evidence = the latest PLACEMENT submission for
+     this student OR any Progress row for this student. Starting
+     levels derive from the tracker's record only: recompute the
+     estimates from the PLACEMENT submission's answers when they are
+     in the feed (falling back to any start-level fields it carries),
+     and let the official Progress levels (verified targets) win
+     per-subject whenever they exist. Nothing is read from or written
+     to the device. */
+  var placementSub=latestPlacementSubmission(studentSubs);
   var hasPlacementEvidence=!!(placementSub||matchedProg.length>0);
   state.verifiedPlacementEvidence=hasPlacementEvidence;
   state.serverPlacementDone=hasPlacementEvidence;
   if(hasPlacementEvidence){
-    if(!state.placement){
-      /* Fresh device: reflect the server profile. Derive levels from
-         the PLACEMENT submission when present, else from verified
-         targets, else Level 1 — verified targets take precedence in
-         computeSubjectStart() whenever progress exists, so these
-         levels only seed the banner state. */
-      var pMath=1,pRead=1,pCode=null;
-      var subMath=null,subRead=null;
-      if(placementSub){
-        pCode=placementSub.code?String(placementSub.code):null;
+    var pMath=1,pRead=1,pCode=null;
+    if(placementSub){
+      pCode=placementSub.code?String(placementSub.code):null;
+      var fromAnswers=placementLevelsFromAnswers(placementSub.answers||placementSub.answers_json||null);
+      if(fromAnswers){pMath=fromAnswers.mathLevel;pRead=fromAnswers.readLevel;}
+      else{
         var pm=parseInt(placementSub.math_start_level!=null?placementSub.math_start_level:placementSub.level,10);
-        if(pm>=1&&pm<=3)subMath=pm;
+        if(pm>=1&&pm<=3)pMath=pm;
         var pr=parseInt(placementSub.reading_start_level!=null?placementSub.reading_start_level:placementSub.set,10);
-        if(pr>=1&&pr<=3)subRead=pr;
+        if(pr>=1&&pr<=3)pRead=pr;
       }
-      if(subMath!==null)pMath=subMath;
-      if(subRead!==null)pRead=subRead;
-      /* Verified targets win per-subject when progress exists. */
-      if(targets.math)pMath=targets.math.li+1;
-      if(targets.read)pRead=targets.read.li+1;
-      state.placement={mathLevel:pMath,readLevel:pRead,code:pCode,date:null};
-      persistPlacement();
     }
-    /* If a local placement already exists, keep it — starting spots
-       are derived from verified targets (above) when progress exists. */
+    /* Official levels win per-subject when progress exists. */
+    if(targets.math)pMath=targets.math.li+1;
+    if(targets.read)pRead=targets.read.li+1;
+    state.placement={mathLevel:pMath,readLevel:pRead,code:pCode,date:null};
   }else{
-    if(state.placement){
-      /* Stale local flag (e.g. an old test run after a tracker reset):
-         clear it so the Start the Placement Check card returns. */
-      state.placement=null;
-      writeStore(PLACEMENT_STORAGE_KEY,"null");
-    }
+    state.placement=null;
   }
+  state.profileFetchStatus="done";
   return true;
 }
 function fetchVerifiedProgress(){
@@ -972,20 +991,26 @@ function fetchVerifiedProgress(){
   if(controller)opts.signal=controller.signal;
   fetch(APPS_SCRIPT_URL+"?action=progress",opts).then(function(res){return res.json();}).then(function(data){
     clearTimeout(timer);
-    if(timedOut)return;
-    if(!data||data.ok===false)return;
-    if(data.ok!==true&&!(data.progress||data.Progress||data.results||data.Results||data.submissions||data.Submissions))return;
+    if(timedOut){state.profileFetchStatus="failed";renderHome();return;}
+    if(!data||data.ok===false){state.profileFetchStatus="failed";renderHome();return;}
+    if(data.ok!==true&&!(data.progress||data.Progress||data.results||data.Results||data.submissions||data.Submissions)){state.profileFetchStatus="failed";renderHome();return;}
     if(applyVerifiedProgress(data))renderHome();
+    else{state.profileFetchStatus="failed";renderHome();}
   }).catch(function(){
     clearTimeout(timer);
-    /* Silent fallback: on-device stars / placement / defaults still work. */
+    /* Silent fallback: the page keeps its plain defaults (Level 1
+       Set A targets, full Learn First) and placement is treated as
+       not confirmed — the Start card replaces the checking state.
+       No local profile copy is ever consulted as a fallback. */
+    state.profileFetchStatus="failed";
+    renderHome();
   });
 }
 /* ================= Starting point (one source of truth) =================
    The "▶ Start here" marker in the grid and the "Today's Lesson" card
    BOTH derive from computeStartTargets(), so they can never disagree.
    Per subject, the starting candidate comes from, in priority order:
-   (a) the verified tracker pointer, (b) the on-device placement
+   (a) the verified tracker pointer, (b) the tracker-derived placement
    estimate (its level, Set A), (c) Level 1 Set A. The candidate then
    advances past any set already finished (verified or this visit). */
 function computeSubjectStart(subject){
@@ -998,7 +1023,7 @@ function computeSubjectStart(subject){
   }else if(state.verifiedLoaded&&state.verifiedProgressBySubject&&state.verifiedProgressBySubject[subject]){
     /* Server has official progress for this subject but no parseable
        pointer: starting spots come from verified progress, NOT the
-       on-device placement estimate. Default to the beginning and let
+       placement estimate. Default to the beginning and let
        the finished-set advance below skip verified-mastered sets. */
     li=0;si=0;
   }else if(state.placement){
@@ -1029,9 +1054,15 @@ function startTargetLabel(t){
 function renderPlacementBanner(){
   var host=document.getElementById("placementBanner");
   if(!host)return;
+  if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
+    /* The verified fetch is still in flight: show a neutral checking
+       state — never a placement answer from anywhere else. */
+    host.innerHTML='<section class="placement-card"><div class="kicker">🌟 Start Here</div><h2>Placement Check</h2><p class="sending-line"><span class="sending-spinner" aria-hidden="true"></span>Checking your profile…</p></section>';
+    return;
+  }
   if(state.placement||state.serverPlacementDone){
     host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span><a href="#" class="textlink" id="placementRetakeLink">Grown-ups: allow a retake</a></div>'
-      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake replaces the current starting estimate: your saved starting spots will be cleared, and the new placement result will set the starting spots instead.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
+      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake starts a fresh Placement Check. When the new placement is submitted, it replaces the current starting estimate — the newest placement in the tracker is the one that counts.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
     var rl=document.getElementById("placementRetakeLink");
     if(rl)rl.addEventListener("click",function(ev){
       ev.preventDefault();
@@ -1048,13 +1079,11 @@ function renderPlacementBanner(){
     });
     var yesBtn=document.getElementById("placementRetakeYes");
     if(yesBtn)yesBtn.addEventListener("click",function(){
-      /* Reopen fresh: clear the on-device estimate (writing "null" also
-         stops the legacy-storage migration from resurrecting it) and
-         start a brand-new placement session. */
-      state.placement=null;
-      state.serverPlacementDone=false;
-      state.verifiedPlacementEvidence=false;
-      writeStore(PLACEMENT_STORAGE_KEY,"null");
+      /* A retake is just a NEW placement: start a fresh session and
+         let its submission supersede the old one in the tracker (the
+         newest PLACEMENT submission is the one the page reads). No
+         local state is cleared or consulted — if this retake is never
+         submitted, the tracker's existing placement still stands. */
       startPlacement();
     });
   }else{
@@ -1065,7 +1094,7 @@ function renderPlacementBanner(){
 }
 /* Banked stars for one set, from the verified payload's by_lesson map
    (lesson ids are "<subject>-L<level>-<setLetter>", e.g. "math-L1-A";
-   the on-device subject key for reading is "read"). Returns null when
+   the internal subject key for reading is "read"). Returns null when
    the stars data is absent or has no entry for the set. */
 function bankedStarsFor(subject,li,si){
   if(!state.bankedByLesson)return null;
@@ -1088,7 +1117,7 @@ function renderHome(){
     }
   }
   /* Sets finished: verified mastered total when the tracker fetch
-     succeeded, otherwise this visit's on-device count. */
+     succeeded, otherwise this visit's count. */
   document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
   renderPlacementBanner();
   levelList.innerHTML="";
@@ -1170,14 +1199,14 @@ function lessonHead(){
   return '<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.setData.name)+' — Set '+SET_NAMES[lesson.si]+"</h2>";
 }
 function hasAttemptedSet(subject,li,si){
-  /* A set counts as attempted before when this device has already been
-     through it (learned flag), it was finished this visit, the tracker
-     has verified it mastered (verifiedDone — server truth, so this
-     holds on ANY device after the verified fetch, even with no local
-     learned flag or attempt record), or the merged attempt count
-     shows it was submitted before (including from another device,
-     via mergeServerAttemptCounts). First encounters — none of the
-     above anywhere — do not count and keep the full Learn First flow. */
+  /* A set counts as attempted/learned when the tracker says so — its
+     lesson_id appears in the server attempts map (submittedAttemptCount
+     reads state.serverAttempts, filled by the verified fetch) or it is
+     verified-mastered (verifiedDone) — or when it was attempted this
+     session (state.learned / state.done / session attempt counts, all
+     in memory only). Nothing is read from the device. First encounters
+     — no server record and no session record — do not count and keep
+     the full Learn First flow. */
   var key=doneKey(subject,li,si);
   return !!(state.learned[key]||state.done[key]||isVerifiedMastered(key)||submittedAttemptCount(subject,li,si)>0);
 }
@@ -1302,11 +1331,10 @@ function startLesson(subject,li,si){
   homeView.classList.add("hidden");lessonView.classList.remove("hidden");resultBox.className="result";resultBox.innerHTML="";
   window.scrollTo(0,0);
   /* Learn First: full teaching on a set's first encounter anywhere;
-     a compact Review screen on repeats. hasAttemptedSet() covers the
-     on-device learned flag, this-visit completion, server-verified
-     mastery (so a verified-mastered set opens in Review on ANY device,
-     even a fresh one with no learned flag), and merged submission
-     counts from other devices. */
+     a compact Review screen on repeats. hasAttemptedSet() covers
+     this-visit teaching/completion (memory only), server-verified
+     mastery (so a verified-mastered set opens in Review on ANY
+     device), and the server attempts map from the tracker. */
   if(hasAttemptedSet(subject,li,si)){renderReview();}
   else{renderTeach();}
 }
@@ -1736,8 +1764,9 @@ function submitLesson(){
    Q9–12 = Level 3). Reading is one new passage, 4 multiple-choice
    questions, and a short typed writing sample (writing is not auto-scored).
    One Submit sends ONE payload through the same tracker flow as lessons,
-   with lesson_id "PLACEMENT". Official progress still lives in the
-   tracker; the estimates saved on this device only guide where she starts. */
+   with lesson_id "PLACEMENT". Official progress lives in the tracker;
+   the starting estimates are derived from the tracker's record of this
+   placement on every load — nothing about them is saved on the device. */
 /* Placement math questions now live in the g3-math content pack. */
 /* Placement reading passage/questions now live in the g3-reading content pack. */
 function placementMathStart(b1,b2,b3){
@@ -2011,9 +2040,14 @@ function submitPlacement(){
     var bp=placementSession.backendPayload;
     if(!bp){renderPlacementError();return;}
     postToBackend(bp).then(function(){
-      /* no-cors: response is opaque, so a completed request counts as sent */
+      /* no-cors: response is opaque, so a completed request counts as sent.
+         The result is kept in memory for the rest of this visit only —
+         it is NOT persisted on the device. On the next load, placement
+         state is re-derived from the tracker (this submission becomes
+         the latest PLACEMENT entry there). */
       state.placement={mathLevel:placementSession.mathLevel,readLevel:placementSession.readLevel,code:placementSession.code,date:localDateStr()};
-      persistPlacement();
+      state.serverPlacementDone=true;
+      state.verifiedPlacementEvidence=true;
       renderPlacementSuccess();
     }).catch(function(){
       renderPlacementError();
