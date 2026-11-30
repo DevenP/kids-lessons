@@ -76,7 +76,7 @@
   @media (prefers-color-scheme: dark){.lvl-tag.read{color:var(--sun)}}
   .level h3{font-size:1.12rem}
   .level .sub{color:var(--ink-soft);font-size:.88rem;font-weight:600;margin:3px 0 12px}
-  .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .sets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   @media (max-width:520px){.sets{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:480px){.sets{grid-template-columns:repeat(2,1fr);gap:10px}.setbtn{padding:14px 8px;min-height:68px;font-size:1.02rem}.setbtn small{font-size:.84rem;line-height:1.35}}
   .setbtn{background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-weight:800;color:var(--ink);min-height:56px}
@@ -337,7 +337,7 @@ function pick(r,arr){return arr[Math.floor(r()*arr.length)];}
 function shuffle(r,arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function fmtTime(s){var m=Math.floor(s/60),ss=s%60;return m+":"+(ss<10?"0":"")+ss;}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-var SET_NAMES=["A","B","C","D"];
+var SET_NAMES=["A","B","C","D","E","F"];
 
 /* Lesson content is NOT in this file any more — it lives in content
    packs loaded below (see PACK BINDING in the engine script). */
@@ -368,8 +368,8 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
    as before. Submission payloads carry "student": <opaque id> so the
    tracker can separate students. */
 window.STUDENT_CONFIGS={
-  "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA",pronouns:{she:"she",her:"her"}},
-  "gtu7h6j48gyqlm13":{name:"Alisha",packs:["g3-math","g3-reading"],codePrefix:"ALISHA",pronouns:{she:"she",her:"her"}}
+  "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA",pronouns:{she:"she",her:"her"},setsPerLevel:6},
+  "gtu7h6j48gyqlm13":{name:"Alisha",packs:["g3-math","g3-reading"],codePrefix:"ALISHA",pronouns:{she:"she",her:"her"},setsPerLevel:6}
 };
 /* Kept only for the on-device legacy-storage migration in readStore():
    Siya's pre-refactor device data lives under un-namespaced keys and is
@@ -530,11 +530,30 @@ function applyGradeLabels(){
   }
   document.querySelectorAll("[data-grade-footer]").forEach(function(el){el.textContent=footerSuffix;});
 }
+/* Sets per level resolve per student: the active student's
+   "setsPerLevel" config value when present, otherwise 6. Math sets
+   are generated on the fly, so the generator serves any set index;
+   reading sets are fixed pack content, so a reading level shows at
+   most the sets actually in the pack for that level. */
+function studentSetsPerLevel(){
+  var n=ACTIVE_STUDENT?parseInt(ACTIVE_STUDENT.setsPerLevel,10):NaN;
+  if(isNaN(n)||n<1)n=6;
+  if(n>SET_NAMES.length)n=SET_NAMES.length;
+  return n;
+}
+function levelSetCount(subject,li){
+  var want=studentSetsPerLevel();
+  if(subject==="read"){
+    var lv=READ_LEVELS[li];
+    var avail=(lv&&lv.sets&&lv.sets.length)?lv.sets.length:0;
+    return Math.min(want,avail);
+  }
+  return want;
+}
 function totalSetCount(){
   var total=0;
-  [MATH_LEVELS,READ_LEVELS].forEach(function(levels){
-    (levels||[]).forEach(function(lv){total+=(lv&&lv.sets&&lv.sets.length)?lv.sets.length:4;});
-  });
+  MATH_LEVELS.forEach(function(lv,li){total+=levelSetCount("math",li);});
+  READ_LEVELS.forEach(function(lv,li){total+=levelSetCount("read",li);});
   return total;
 }
 function applyStudentName(){
@@ -797,19 +816,19 @@ function verifiedLevelOf(v){
 function verifiedSetOf(v){
   if(typeof v==="number"&&isFinite(v)){
     var n=Math.floor(v);
-    if(n>=1&&n<=4)return n-1;
-    if(n>=0&&n<=3)return n;
+    if(n>=1&&n<=6)return n-1;
+    if(n>=0&&n<=5)return n;
     return null;
   }
   var s=String(v==null?"":v).trim().toUpperCase();
   if(!s)return null;
-  if(/^[A-D]$/.test(s))return s.charCodeAt(0)-65;
-  var m=s.match(/SET\s*[0-9]*\s*([A-D])\b/);
+  if(/^[A-F]$/.test(s))return s.charCodeAt(0)-65;
+  var m=s.match(/SET\s*[0-9]*\s*([A-F])\b/);
   if(m)return m[1].charCodeAt(0)-65;
-  m=s.match(/^[0-9]+([A-D])$/);
+  m=s.match(/^[0-9]+([A-F])$/);
   if(m)return m[1].charCodeAt(0)-65;
-  if(/^[1-4]$/.test(s))return parseInt(s,10)-1;
-  m=s.match(/^([A-D])\b/);
+  if(/^[1-6]$/.test(s))return parseInt(s,10)-1;
+  m=s.match(/^([A-F])\b/);
   if(m)return m[1].charCodeAt(0)-65;
   return null;
 }
@@ -834,10 +853,10 @@ function lessonIdToSetKey(lessonId){
   var tail=raw.split("-").pop();
   si=verifiedSetOf(tail);
   if(si===null){
-    var sm=raw.match(/set\s*[0-9]*\s*([A-D])\b/i);
+    var sm=raw.match(/set\s*[0-9]*\s*([A-F])\b/i);
     if(sm)si=sm[1].toUpperCase().charCodeAt(0)-65;
   }
-  if(li===null||li<0||si===null||si<0||si>3)return null;
+  if(li===null||li<0||si===null||si<0||si>5)return null;
   var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
   if(levels&&levels.length&&li>=levels.length)return null;
   return doneKey(subject,li,si);
@@ -887,15 +906,18 @@ function placementLevelsFromAnswers(answersRaw){
 }
 function markVerifiedBefore(subject,li,si,doneMap){
   var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
-  var upto=li*4+si;
-  for(var l=0;l<levels.length;l++)for(var s=0;s<4;s++){
-    if(l*4+s<upto)doneMap[doneKey(subject,l,s)]=true;
+  var upto=0,l,s,idx=0;
+  for(l=0;l<li&&l<levels.length;l++)upto+=levelSetCount(subject,l);
+  upto+=si;
+  for(l=0;l<levels.length;l++)for(s=0;s<levelSetCount(subject,l);s++){
+    if(idx<upto)doneMap[doneKey(subject,l,s)]=true;
+    idx++;
   }
 }
 function markVerifiedFirst(subject,count,doneMap){
   var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
   var n=0;
-  for(var l=0;l<levels.length&&n<count;l++)for(var s=0;s<4&&n<count;s++){
+  for(var l=0;l<levels.length&&n<count;l++)for(var s=0;s<levelSetCount(subject,l)&&n<count;s++){
     doneMap[doneKey(subject,l,s)]=true;n++;
   }
 }
@@ -906,7 +928,7 @@ function parseNextLessonTarget(text){
   var lm=s.match(/level\s*(\d+)/i);
   if(!lm)return null;
   var li=parseInt(lm[1],10)-1;
-  var sm=s.match(/set\s*[0-9]*\s*([A-D])\b/i);
+  var sm=s.match(/set\s*[0-9]*\s*([A-F])\b/i);
   if(!sm)return null;
   return {subject:subject,li:li,si:sm[1].toUpperCase().charCodeAt(0)-65};
 }
@@ -976,7 +998,7 @@ function applyVerifiedProgress(data){
     var nt=parseNextLessonTarget(r[5]);
     if(nt){
       var nLevels=nt.subject==="math"?MATH_LEVELS:READ_LEVELS;
-      if(nt.li>=0&&nt.li<nLevels.length&&nt.si>=0&&nt.si<4){
+      if(nt.li>=0&&nt.li<nLevels.length&&nt.si>=0&&nt.si<levelSetCount(nt.subject,nt.li)){
         if(!targets[nt.subject])targets[nt.subject]={li:nt.li,si:nt.si};
         markVerifiedBefore(nt.subject,nt.li,nt.si,doneMap);
       }
@@ -1109,12 +1131,13 @@ function computeSubjectStart(subject){
     li=0;si=0;
   }
   if(li===null||li===undefined||li<0)li=0;
-  if(si===null||si===undefined||si<0||si>3)si=0;
+  if(si===null||si===undefined||si<0||si>5)si=0;
   if(li>=levels.length)return null;
   while(li<levels.length){
+    if(si>=levelSetCount(subject,li)){si=0;li++;continue;}
     if(!isSetFinished(doneKey(subject,li,si)))return {subject:subject,li:li,si:si};
     si++;
-    if(si>3){si=0;li++;}
+    if(si>=levelSetCount(subject,li)){si=0;li++;}
   }
   return null;
 }
@@ -1214,7 +1237,7 @@ function levelCard(subject,lv,li){
   var isMath=subject==="math";
   var setsHtml="";
   var subjectStart=computeSubjectStart(subject);
-  for(var si=0;si<4;si++){
+  for(var si=0;si<levelSetCount(subject,li);si++){
     var done=state.done[doneKey(subject,li,si)];
     var vDone=!!(state.verifiedDone&&state.verifiedDone[doneKey(subject,li,si)]);
     var sub=isMath?"10 problems":"Read + write";

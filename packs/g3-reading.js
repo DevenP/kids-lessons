@@ -1,7 +1,7 @@
 /* ============================================================
    CONTENT PACK: g3-reading  (Grade 3 · Reading & Writing)
    Pure lesson data for the Lessons engine (index.html).
-   - levels:    8 levels x 4 sets (passage, questions, writing prompt)
+   - levels:    8 levels x 6 sets (passage, questions, writing prompt)
    - skills:    one Learn First writing-skill pack per level
    - vocab:     2 preview words per set, [level][set]
    - placement: the placement-check passage, 4 questions, prompt
@@ -31,7 +31,19 @@ window.PACK_G3_READING = {
     {q:"What did Sam practice every day?",opts:["Throwing a ball","Kicking a soccer ball","Running races"],a:1},
     {q:"Who scored the goal?",opts:["Sam","The coach","Zara"],a:2},
     {q:"Why did Sam feel proud?",opts:["His pass helped the team win","He scored two goals","He got a trophy"],a:0}],
-   prompt:"Write 2 complete sentences about a sport or game you like and what makes you feel proud when you play it."}
+   prompt:"Write 2 complete sentences about a sport or game you like and what makes you feel proud when you play it."},
+  {name:"The New Library Book",passage:"<p>Emma picked a new book from the library shelf. The book was about a brave little boat. She read the first page at her desk. Then she read the next page, and the next. When the bell rang, Emma smiled. She could not wait to read more tomorrow.</p>",qs:[
+    {q:"Where did Emma get the book?",opts:["From the library shelf","From her teacher's desk","From a friend"],a:0},
+    {q:"What was the book about?",opts:["A tall mountain","A funny cat","A brave little boat"],a:2},
+    {q:"What did Emma want to do tomorrow?",opts:["Read a different book","Read more of the book","Draw a picture"],a:1},
+    {q:"How did Emma feel about the book?",opts:["She loved it and wanted to keep reading","She thought it was boring","She was scared of it"],a:0}],
+   prompt:"Write 2 complete sentences about a book you like or a book you want to read. Start each sentence with a capital letter and end it with a period."},
+  {name:"Kabir and the Kite",passage:"<p>Kabir got a red kite for his birthday. He took it to the park on a windy day. The kite went up, up, up into the sky. It danced over the trees. Kabir held the string tight and laughed. It was the best birthday gift ever.</p>",qs:[
+    {q:"What did Kabir get for his birthday?",opts:["A red kite","A blue ball","A new bike"],a:0},
+    {q:"Where did Kabir take the kite?",opts:["To school","To the beach","To the park"],a:2},
+    {q:"How did Kabir feel at the park?",opts:["Tired","Happy","Scared"],a:1},
+    {q:"Where did the kite fly?",opts:["Over the trees","Into a cave","Under the water"],a:0}],
+   prompt:"Write 2 complete sentences about a gift you loved or a windy day you remember. Remember: capital letter first, period last!"}
  ]},
  {title:"Strong Sentences",sub:"Adding describing words & details",sets:[
   {name:"The Hungry Bear",passage:"<p>The big brown bear woke up from his long winter nap. His empty stomach growled like thunder. He sniffed the cool spring air and followed the sweet smell of berries to a bush by the river. He ate and ate until his belly was round and full.</p>",qs:[
@@ -53,7 +65,19 @@ window.PACK_G3_READING = {
     {q:"What did they mix first?",opts:["Flour and chips","Butter and sugar","Eggs and milk"],a:1},
     {q:"What color was the bowl?",opts:["Blue","Red","Green"],a:0},
     {q:"When did the cookies smell amazing?",opts:["Before baking","While mixing","When they came out of the oven"],a:2}],
-   prompt:"Write 3 sentences about making or eating your favorite food. Use the words first, then, and last to put your sentences in order."}
+   prompt:"Write 3 sentences about making or eating your favorite food. Use the words first, then, and last to put your sentences in order."},
+  {name:"The Sleepy Kitten",passage:"<p>The tiny gray kitten curled up in the sunny corner of the porch. Her soft fur rose and fell as she breathed slowly. A warm breeze ruffled her little ears, but she did not wake. She dreamed of chasing a bright red ball across the green grass.</p>",qs:[
+    {q:"What color was the kitten?",opts:["Black","Gray","White"],a:1},
+    {q:"Where did the kitten sleep?",opts:["In the sunny corner of the porch","Under the bed","In a box"],a:0},
+    {q:"What did the kitten dream of chasing?",opts:["A mouse","A butterfly","A bright red ball"],a:2},
+    {q:"Which word tells how the kitten's fur FELT?",opts:["Soft","Gray","Tiny"],a:0}],
+   prompt:"Write 3 sentences about a sleepy animal (real or pretend). Use at least 3 describing words that tell how it looks or feels."},
+  {name:"Maya's Rain Boots",passage:"<p>Maya pulled on her shiny yellow rain boots and her big purple coat. Outside, fat raindrops splashed into sparkling puddles. She stomped through the deepest puddle on the sidewalk and giggled as the cool water sprayed up. Rainy days were perfect for splashing.</p>",qs:[
+    {q:"What color were Maya's rain boots?",opts:["Purple","Yellow","Red"],a:1},
+    {q:"What did Maya stomp through?",opts:["The deepest puddle on the sidewalk","A pile of dry leaves","A sand pile"],a:0},
+    {q:"How did the water feel?",opts:["Warm","Dry","Cool"],a:2},
+    {q:"Which word describes Maya's coat?",opts:["Big","Shiny","Yellow"],a:0}],
+   prompt:"Write 3 sentences describing a rainy day. Use words that tell how things look, sound, or feel."}
  ]},
  {title:"Paragraph Basics",sub:"One main idea · a topic sentence",sets:[
   {name:"Why Dogs Make Great Pets",passage:"<p>Dogs make wonderful pets for many reasons. First, dogs are loyal and love to spend time with their families. They are also playful, so they make every day more fun. Finally, dogs can learn tricks and commands, which makes them smart companions. For all these reasons, many families choose a dog as their pet.</p>",qs:[
@@ -75,7 +99,19 @@ window.PACK_G3_READING = {
     {q:"What does a single bee do in one day?",opts:["Sleeps in the hive","Visits hundreds of flowers","Builds a new hive"],a:1},
     {q:"How do bees help plants?",opts:["They spread pollen","They water them","They shade them"],a:0},
     {q:"What is the main idea of the paragraph?",opts:["Honey is sweet","Bees live in hives","Bees are some of the hardest workers in nature"],a:2}],
-   prompt:"Write a paragraph (4 sentences) about a hardworking animal or insect. Give at least 2 facts that support your topic sentence."}
+   prompt:"Write a paragraph (4 sentences) about a hardworking animal or insect. Give at least 2 facts that support your topic sentence."},
+  {name:"Why Recess Matters",passage:"<p>Recess is an important part of the school day. Running and playing outside gives our bodies strong exercise. Playing games with classmates also teaches us to share, take turns, and solve small problems together. After recess, students return to class with fresh energy and can focus better on their work.</p>",qs:[
+    {q:"What is the main idea of this paragraph?",opts:["Recess is an important part of the school day","Games are hard to learn","Students like running"],a:0},
+    {q:"Which detail supports the main idea?",opts:["Recess is after lunch","Playing outside gives our bodies strong exercise","Class starts in the morning"],a:1},
+    {q:"What happens after recess, according to the paragraph?",opts:["Students go home","Students eat lunch","Students can focus better on their work"],a:2},
+    {q:"Which sentence is a DETAIL, not the main idea?",opts:["Recess is an important part of the school day","Playing games teaches us to share and take turns","Recess is a part of the day"],a:1}],
+   prompt:"Write a paragraph (4 sentences) about a part of the school day you think is important. Start with a topic sentence, then give details that prove it."},
+  {name:"The School Garden",passage:"<p>Our school garden is a busy and colorful place. In the spring, students plant tomato seeds and sunflower seeds in neat rows. Every week, a different class waters the garden and pulls out weeds. By fall, we pick ripe tomatoes and measure sunflowers that tower over our heads. The garden teaches us how food grows.</p>",qs:[
+    {q:"What is the topic sentence of this paragraph?",opts:["Our school garden is a busy and colorful place.","Students plant seeds in spring.","Sunflowers tower over our heads."],a:0},
+    {q:"Who waters the garden?",opts:["The principal","A different class each week","Only teachers"],a:1},
+    {q:"What do students pick by fall?",opts:["Flowers","Apples","Ripe tomatoes"],a:2},
+    {q:"Which detail supports the topic sentence?",opts:["Students plant seeds in neat rows in spring","School starts in the fall","Gardens are outdoors"],a:0}],
+   prompt:"Write a paragraph (4 sentences) about a garden, park, or outdoor place you know. Start with a topic sentence, then add details that stick to that idea."}
  ]},
  {title:"Paragraphs with Detail",sub:"Examples, reasons & describing details",sets:[
   {name:"The Best Birthday Ever",passage:"<p>My eighth birthday was the best one ever. In the morning, my whole class sang to me, and my teacher let me wear a paper crown. After school, my cousins came over for a treasure hunt in the backyard. The best part was the chocolate cake shaped like a rocket ship. I blew out all eight candles in one breath!</p>",qs:[
@@ -97,7 +133,19 @@ window.PACK_G3_READING = {
     {q:"What did Edison test thousands of times?",opts:["Airplanes","Materials for his light bulb","New recipes"],a:1},
     {q:"What did the Wright brothers study?",opts:["Birds","Fish","Trains"],a:0},
     {q:"What question starts every invention, according to the passage?",opts:["\u201CWho did it?\u201D","\u201CWhen is lunch?\u201D","\u201CWhat if?\u201D"],a:2}],
-   prompt:"Write a paragraph (5 sentences) about an invention you would like to create. Explain the problem it solves and how it works."}
+   prompt:"Write a paragraph (5 sentences) about an invention you would like to create. Explain the problem it solves and how it works."},
+  {name:"The Lemonade Stand",passage:"<p>Setting up our lemonade stand was the most fun project of the summer. First, Noah painted a bright sign that said LEMONADE 25 CENTS in big yellow letters. Then we squeezed two dozen lemons and stirred in just enough sugar. Our neighbor Mrs. Chen bought the very first cup and said it was the best she had ever tasted. By the end of the day, our jar held six dollars and our pitcher was empty!</p>",qs:[
+    {q:"Which detail is an EXAMPLE that supports \u201Cmost fun project of the summer\u201D?",opts:["Noah painted a bright sign in big yellow letters","It happened in summer","The stand was outside"],a:0},
+    {q:"Who bought the very first cup?",opts:["Noah","Mrs. Chen","A classmate"],a:1},
+    {q:"How much money was in the jar at the end of the day?",opts:["Two dollars","Twenty-five cents","Six dollars"],a:2},
+    {q:"How do you know the lemonade stand was a success?",opts:["The jar held six dollars and the pitcher was empty","It was a hot day","Noah painted a sign"],a:0}],
+   prompt:"Write a paragraph (5 sentences) about a project or sale you ran or helped with (or one you would like to try). Include at least 3 details that show what happened."},
+  {name:"A Trip to the Fire Station",passage:"<p>Our visit to the fire station was a day I will never forget. Firefighter Rosa showed us the tall red engine and let us hold the heavy hose. In the kitchen, we saw where the firefighters cook their meals between calls. The best moment came when the alarm bell rang for a drill and everyone slid down the shiny pole in seconds. I left wanting to be a firefighter when I grow up.</p>",qs:[
+    {q:"What did Firefighter Rosa let the students hold?",opts:["The heavy hose","A ladder","The alarm bell"],a:0},
+    {q:"Which detail helps the reader PICTURE the visit?",opts:["Fire stations are important","Everyone slid down the shiny pole in seconds","The visit was on a weekday"],a:1},
+    {q:"How did the writer feel at the end?",opts:["Tired","Ready to leave","Inspired to be a firefighter"],a:2},
+    {q:"What is the main idea of the paragraph?",opts:["Fire stations have kitchens","The fire station visit was an unforgettable day","Alarms are loud"],a:1}],
+   prompt:"Write a paragraph (5 sentences) about a place you visited on a trip or tour. Use details that help the reader picture what you saw and did."}
  ]},
  {title:"Opinion Paragraphs",sub:"Say what you think — and prove it",sets:[
   {name:"Should Kids Have Homework?",passage:"<p>I believe students should have a little homework each night. Homework helps us practice what we learned, so we don't forget it. It also shows our parents what we are studying in school. However, too much homework can leave no time for playing outside or reading for fun. A small amount — about 20 minutes — is just right.</p>",qs:[
@@ -119,7 +167,19 @@ window.PACK_G3_READING = {
     {q:"What does the writer compare reading to?",opts:["Eating vegetables","Exercise for muscles","Sleeping"],a:1},
     {q:"How long should kids read each day, says the writer?",opts:["At least 15 minutes","One hour","Only on weekends"],a:0},
     {q:"What is one benefit of reading named in the passage?",opts:["It makes you taller","It helps you run faster","It can make school easier"],a:2}],
-   prompt:"Write an opinion paragraph (5 sentences) about something kids should do every day. Give 2 reasons why."}
+   prompt:"Write an opinion paragraph (5 sentences) about something kids should do every day. Give 2 reasons why."},
+  {name:"Should Every Class Plant a Garden?",passage:"<p>I believe every class should plant a small garden. Gardening teaches science in a way no worksheet can, because students watch real seeds sprout and grow. It also teaches patience and teamwork, since plants need care every single week. Some people worry a garden takes too much class time, but just ten minutes a week is enough. A class garden turns students into scientists and caretakers at the same time.</p>",qs:[
+    {q:"What is the writer's opinion?",opts:["Every class should plant a small garden","Gardens are too much work","Science worksheets are best"],a:0},
+    {q:"Which is one reason the writer gives?",opts:["Gardens smell nice","Students watch real seeds sprout and grow","Teachers like gardens"],a:1},
+    {q:"How does the writer answer the other side?",opts:["By saying gardens are pretty","By ignoring it","By saying ten minutes a week is enough"],a:2},
+    {q:"Which words signal that this is an OPINION paragraph?",opts:["I believe","Real seeds","Every week"],a:0}],
+   prompt:"Write an opinion paragraph (5 sentences). Pick a side: Should every class plant a garden? State your opinion in sentence 1, give 2 reasons, and end by restating your opinion."},
+  {name:"Bikes Are Best",passage:"<p>In my opinion, a bicycle is the best way for kids to get around the neighborhood. Riding a bike is great exercise, and it costs nothing but energy. Bikes never get stuck in traffic, and parking one takes almost no space at all. Cars are faster for long trips, but for short trips to the park or a friend's house, nothing beats a bike.</p>",qs:[
+    {q:"What is the writer's opinion?",opts:["A bicycle is the best way for kids to get around the neighborhood","Cars are the best way to travel","Walking is fastest"],a:0},
+    {q:"Which reason supports the opinion?",opts:["Bikes come in many colors","Riding a bike is great exercise and costs nothing","Parks are fun"],a:1},
+    {q:"When does the writer admit cars are better?",opts:["Never","For short trips","For long trips"],a:2},
+    {q:"Which sentence restates the opinion at the end?",opts:["Cars are faster for long trips","Parking a bike takes almost no space","For short trips, nothing beats a bike"],a:2}],
+   prompt:"Write an opinion paragraph (5 sentences) about the best way to get somewhere (bike, bus, walking, car\u2026). Give at least 2 reasons for your choice."}
  ]},
  {title:"Multi-Paragraph Essays",sub:"Introduction, body & conclusion",sets:[
   {name:"All About Elephants",passage:"<p>Elephants are the largest land animals on Earth, and they are full of surprises.</p><p>An elephant's trunk is like a hand, a nose, and a straw all in one. Elephants use their trunks to breathe, smell, grab food, and spray water to cool off. A trunk has no bones, but it is strong enough to lift a heavy log.</p><p>Elephants are also very smart and caring. They live in family groups led by the oldest female. When an elephant is sad or hurt, the others gather around to comfort it. Elephants can even recognize themselves in a mirror!</p><p>From their amazing trunks to their kind hearts, elephants truly are some of the most wonderful animals on our planet.</p>",qs:[
@@ -141,7 +201,19 @@ window.PACK_G3_READING = {
     {q:"What does the writer compare a library to?",opts:["A treasure chest","A school bus","A garden"],a:0},
     {q:"Which is a reason given in paragraph 2?",opts:["Libraries are old buildings","Anyone can borrow books for free","Librarians are strict"],a:1},
     {q:"How do libraries bring people together?",opts:["By selling books","By locking doors","With story times, clubs, and study rooms"],a:2}],
-   prompt:"Write a 3-paragraph essay about a place that matters to you or your town. Introduce it, give 2 reasons it matters, and finish with a strong closing sentence."}
+   prompt:"Write a 3-paragraph essay about a place that matters to you or your town. Introduce it, give 2 reasons it matters, and finish with a strong closing sentence."},
+  {name:"All About Sea Turtles",passage:"<p>Sea turtles are ancient ocean travelers that have swum the seas since the time of the dinosaurs.</p><p>A sea turtle's shell is part of its skeleton, so it can never crawl out of it like a cartoon turtle. Its flippers work like paddles, and some sea turtles migrate thousands of miles across the ocean, returning to the very beach where they hatched to lay their own eggs.</p><p>Sea turtles face dangers they never used to. Plastic bags floating in the water look like jellyfish \u2014 a favorite turtle food \u2014 and turtles can get sick eating them. Many people now protect turtle beaches and keep them dark at night so baby turtles can find the sea.</p><p>From their dinosaur days to their amazing journeys, sea turtles are some of the ocean's greatest travelers.</p>",qs:[
+    {q:"What is the FIRST paragraph (introduction) mostly about?",opts:["Sea turtles are ancient ocean travelers","How shells work","Plastic in the ocean"],a:0},
+    {q:"Why do sea turtles return to the beach where they hatched?",opts:["To find food","To lay their own eggs","To sleep"],a:1},
+    {q:"What does the LAST paragraph do?",opts:["Introduces a new animal","Tells a joke","Wraps up the essay (conclusion)"],a:2},
+    {q:"Which paragraph explains a DANGER sea turtles face?",opts:["Paragraph 1","Paragraph 3","Paragraph 4"],a:1}],
+   prompt:"Write a short essay of 3 paragraphs about an ocean animal. Paragraph 1: introduce it. Paragraph 2: one amazing fact, explained. Paragraph 3: wrap it up."},
+  {name:"Our Trip to the Mountains",passage:"<p>Last October, my family drove to the mountains, and the trip surprised us in the best ways.</p><p>On the first morning, we hiked a trail that climbed past a waterfall and through trees turning red and gold. Eli counted seven different kinds of birds before lunch. At the top, the whole valley spread out below us like a patchwork quilt.</p><p>That night, we stayed in a small cabin and cooked soup on a wood stove. With no city lights nearby, the sky filled with more stars than I had ever seen. I found the Big Dipper and made a wish on a shooting star.</p><p>Roads take us home, but trips like this stay with us. I still keep the smooth gray stone I found by the waterfall on my windowsill.</p>",qs:[
+    {q:"What did Eli count before lunch?",opts:["Seven kinds of birds","Seven waterfalls","Seven stars"],a:0},
+    {q:"Why were there so many stars visible at the cabin?",opts:["It was a holiday","There were no city lights nearby","The sky was cloudy"],a:1},
+    {q:"Where does the writer keep the stone from the trip?",opts:["In a pocket","On a desk","On the windowsill"],a:2},
+    {q:"What is the essay's main idea?",opts:["Mountains have waterfalls","The mountain trip surprised the family in the best ways","Cabins have wood stoves"],a:1}],
+   prompt:"Write a 3-paragraph essay about a trip or special day. Paragraph 1: where and when. Paragraph 2: what happened. Paragraph 3: how it ended and how you felt."}
  ]},
  {title:"Stories & Narrative Writing",sub:"Characters, a problem & an ending",sets:[
   {name:"The Brave Little Fox",passage:"<p>Pip was the smallest fox in the forest, and the other animals often forgot to invite him to play. One stormy night, a baby bird fell from its nest near Pip's den. The wind howled, and the bird chirped in fear. Pip gently carried the bird through the rain to the tall oak tree and nudged it back toward its nest, where its mother waited. The next morning, the whole forest had heard the story. From that day on, no one forgot Pip — the little fox with the biggest heart.</p>",qs:[
@@ -163,7 +235,19 @@ window.PACK_G3_READING = {
     {q:"What surprised Zara?",opts:["An apple fell","The old tree talked to her","School was closed"],a:1},
     {q:"Why was Zara sad?",opts:["She fought with her best friend","She lost her backpack","She failed a test"],a:0},
     {q:"What advice did the tree give?",opts:["Forget your friend","Say sorry and the friendship will grow again","Climb the tree"],a:1}],
-   prompt:"Write a short story (6+ sentences) where an animal, tree, or object talks to you. What does it say, and what do you do?"}
+   prompt:"Write a short story (6+ sentences) where an animal, tree, or object talks to you. What does it say, and what do you do?"},
+  {name:"The Clock That Ran Backwards",passage:"<p>Eli's grandfather had an old clock that had not worked in years. One rainy afternoon, Eli wound it carefully \u2014 and the hands began to spin backwards! With every tick, the room seemed to grow younger: the rug's colors brightened, and Grandpa's gray hair darkened at the edges. \u201CStop it before we reach last Tuesday!\u201D Grandpa laughed, but his eyes twinkled. Eli unwound the clock just in time. The hands stopped, the room settled, and Grandpa winked. \u201CSome things,\u201D he said, \u201Care more fun as a mystery.\u201D</p>",qs:[
+    {q:"What strange thing happened when Eli wound the clock?",opts:["It rang loudly","Its hands spun backwards","It fell off the wall"],a:1},
+    {q:"What changed in the room as the clock ran backwards?",opts:["Nothing changed","The lights flickered","The rug's colors brightened and Grandpa's hair darkened"],a:2},
+    {q:"How did Grandpa feel about the clock?",opts:["Amused \u2014 he liked the mystery","Angry","Frightened"],a:0},
+    {q:"How does the story end?",opts:["The clock breaks","Eli unwound the clock and Grandpa kept it a mystery","Grandpa throws the clock away"],a:1}],
+   prompt:"Write a short story (6+ sentences) about an ordinary object that does something impossible. Give your character a name, a problem or surprise, and an ending."},
+  {name:"Ruby and the River Stone",passage:"<p>Ruby collected smooth stones from the riverbank, but she always threw back the plain gray ones. One morning she found a stone with a white stripe that seemed to glow in the sun. She slipped it into her pocket for luck. That afternoon, Ruby's little brother lost his favorite marble in the tall grass, and everyone searched until their knees ached. Ruby held the striped stone, took a slow breath, and looked one more time \u2014 there it was, glinting by the fence! \u201CMaybe the stone is lucky,\u201D she said, \u201Cor maybe it just helps me slow down and look.\u201D Either way, she kept it.</p>",qs:[
+    {q:"What did Ruby usually do with plain gray stones?",opts:["Kept them all","Threw them back","Painted them"],a:1},
+    {q:"What was lost in the tall grass?",opts:["A shoe","Ruby's stone","Her brother's favorite marble"],a:2},
+    {q:"What lesson does Ruby suggest at the end?",opts:["Slowing down and looking carefully helps","Stones are magic","Luck is everything"],a:0},
+    {q:"What was Ruby's problem in the story?",opts:["She lost her stone","Her brother lost his marble and everyone searched","The river was too cold"],a:1}],
+   prompt:"Write a short story (6+ sentences) about a character who finds something small that turns out to matter. Show the problem, how it is solved, and what the character learns."}
  ]},
  {title:"4th Grade Writing Bridge",sub:"Sneak peek · longer, stronger writing",sets:[
   {name:"Should School Start Later?",passage:"<p>Many doctors say that children need nine to eleven hours of sleep each night. Yet most schools start before 8:30 in the morning, which means many students wake up while it is still dark. Studies show that well-rested students pay better attention, remember more, and even get sick less often. Of course, starting later would mean ending later too, which could affect sports and family dinners. Still, when we weigh sleepy learning against a small schedule change, the choice seems clear: healthy students learn better.</p>",qs:[
@@ -185,7 +269,19 @@ window.PACK_G3_READING = {
     {q:"What does \u201Cphoto\u201D mean?",opts:["Light","Water","Food"],a:0},
     {q:"Which three things does a plant take in?",opts:["Sunlight, water, carbon dioxide","Soil, wind, rain","Sugar, oxygen, light"],a:0},
     {q:"What does the plant release?",opts:["Carbon dioxide","Sugar","Oxygen"],a:2}],
-   prompt:"Write a 3-paragraph \u201Chow it works\u201D essay explaining a process (how rain forms, how bread is made, how a bicycle works…). Introduce it, explain the steps in order, and end with why it matters."}
+   prompt:"Write a 3-paragraph \u201Chow it works\u201D essay explaining a process (how rain forms, how bread is made, how a bicycle works…). Introduce it, explain the steps in order, and end with why it matters."},
+  {name:"How the Water Cycle Works",passage:"<p>Every drop of water on Earth is a traveler on an endless journey called the water cycle. The water in your glass today may once have fallen as rain on a dinosaur.</p><p>The journey begins with evaporation. Heat from the sun turns water from oceans, lakes, and puddles into an invisible gas that rises into the air. High above the ground, the gas cools and condenses \u2014 it changes back into tiny liquid droplets that gather into clouds.</p><p>When the droplets grow too heavy, they fall as precipitation: rain, snow, or hail. Some soaks into the ground, some runs into streams and rivers, and nearly all of it eventually reaches the sea, where the sun lifts it skyward again.</p><p>Understanding the water cycle explains everything from tomorrow's weather to why wells run dry. It is the planet's way of recycling its most precious resource, one drop at a time.</p>",qs:[
+    {q:"What is evaporation?",opts:["Water falling as rain","Sun heat turning water into an invisible gas that rises","Droplets forming clouds"],a:1},
+    {q:"What happens during condensation in the passage?",opts:["The gas cools and changes back into tiny liquid droplets","Water soaks into the ground","The sun heats the ocean"],a:0},
+    {q:"What does \u201Cprecipitation\u201D mean in this passage?",opts:["Clouds gathering","Water soaking into soil","Rain, snow, or hail falling from clouds"],a:2},
+    {q:"What is the main idea of the whole passage?",opts:["Rain is interesting","The water cycle recycles Earth's water endlessly, one drop at a time","Clouds are made of droplets"],a:1}],
+   prompt:"Write a 3-paragraph \u201Chow it works\u201D essay explaining a process (how the water cycle works, how a seed becomes a plant, how echoes happen\u2026). Introduce it, explain the steps in order, and end with why it matters."},
+  {name:"Should Every Kid Learn an Instrument?",passage:"<p>Learning a musical instrument is often called a gift, but is it one every child should be required to receive? The question deserves a look at both sides.</p><p>Supporters point to strong evidence. Practicing an instrument trains memory and patience, and studies link music lessons to better focus in school. Playing in a band or orchestra also teaches teamwork \u2014 every part matters, and everyone must listen to everyone else.</p><p>Critics answer that lessons cost money and time that families may not have, and that forcing a child to practice can turn music into a chore they grow to dislike. They argue children should choose their own passions.</p><p>Both sides agree music is valuable. The fairest conclusion may be this: every child should get the chance to try an instrument, but the choice to continue should be theirs.</p>",qs:[
+    {q:"Which reason do SUPPORTERS give?",opts:["Lessons cost too much","Music lessons can build memory, patience, and focus","Children dislike practice"],a:1},
+    {q:"What is the critics' main worry?",opts:["Instruments are too loud","Bands are too big","Forcing practice can make kids dislike music, and lessons cost money and time"],a:2},
+    {q:"What conclusion does the writer reach?",opts:["Every child should get the chance to try, but continuing should be their choice","Every child must take lessons forever","No child should take lessons"],a:0},
+    {q:"Which paragraph presents the OTHER side?",opts:["Paragraph 1","Paragraph 2","Paragraph 3"],a:2}],
+   prompt:"Write a 3-paragraph opinion essay about something every kid should (or should not) have to do. Paragraph 1: your opinion. Paragraph 2: reasons for both sides. Paragraph 3: your fair conclusion."}
  ]}
 ],
   skills: [
@@ -239,14 +335,14 @@ window.PACK_G3_READING = {
   starters:["Some may say …, but …","This matters because …","In the end, …"]}
 ],
   vocab: [
- [[{w:"collar",m:"a band worn around an animal's neck"},{w:"poster",m:"a big sign with words or pictures on it"}],[{w:"fort",m:"a cozy hideout built from things at home"},{w:"flashlight",m:"a small light you carry in your hand"}],[{w:"windowsill",m:"the flat ledge at the bottom of a window"},{w:"measure",m:"to find out how big or tall something is"}],[{w:"proud",m:"feeling happy about something you did well"},{w:"teammate",m:"a person on the same team as you"}]],
- [[{w:"growled",m:"made a low, rumbling sound"},{w:"sniffed",m:"breathed in through the nose to smell something"}],[{w:"powdery",m:"soft and fine, like powder"},{w:"scooped",m:"picked up with a curved movement, like a spoon"}],[{w:"squeaky",m:"making a high, short sound"},{w:"flapped",m:"moved up and down quickly, like wings"}],[{w:"handful",m:"as much as one hand can hold"},{w:"amazing",m:"surprising and wonderful"}]],
- [[{w:"loyal",m:"always staying true to someone"},{w:"companion",m:"a friend who spends time with you"}],[{w:"cozy",m:"warm, soft, and comfortable"},{w:"suggest",m:"to offer an idea for someone to try"}],[{w:"floated",m:"rested on top of the water without sinking"},{w:"brave",m:"not letting fear stop you"}],[{w:"nectar",m:"the sweet liquid inside flowers"},{w:"pollen",m:"tiny yellow powder flowers make, which helps new plants grow"}]],
- [[{w:"crown",m:"a special hat worn by kings and queens — here, a paper one!"},{w:"treasure hunt",m:"a game where you follow clues to find hidden things"}],[{w:"oxygen",m:"the part of the air that people and animals need to breathe"},{w:"neighborhood",m:"the area around where you live"}],[{w:"flickered",m:"blinked on and off unsteadily"},{w:"memory",m:"something you remember from the past"}],[{w:"clever",m:"smart in a creative way"},{w:"materials",m:"the stuff things are made from"}]],
- [[{w:"however",m:"a word that means “but” — it shows a different idea is coming"},{w:"practice",m:"doing something again and again to get better at it"}],[{w:"crisp",m:"cool and fresh (for air)"},{w:"costume",m:"clothes worn to look like someone or something else"}],[{w:"argue",m:"to give reasons for different opinions"},{w:"curl up",m:"to tuck yourself into a small, cozy ball"}],[{w:"adventure",m:"an exciting journey or experience"},{w:"stronger",m:"having more power or skill than before"}]],
- [[{w:"trunk",m:"an elephant's long nose, used like a hand"},{w:"recognize",m:"to know someone or something when you see them again"}],[{w:"include",m:"to let someone join in"},{w:"secret",m:"something not many people know"}],[{w:"moat",m:"a ring of water dug around a castle"},{w:"shore",m:"the land right at the edge of the water"}],[{w:"borrow",m:"to take something and give it back later"},{w:"host",m:"to hold an event for guests"}]],
- [[{w:"stormy",m:"with strong wind, rain, or thunder"},{w:"gently",m:"in a soft, careful way"}],[{w:"whispered",m:"spoke in a very quiet voice"},{w:"exactly",m:"precisely — just the right thing, no different"}],[{w:"fluttery",m:"a nervous, wobbly feeling, like butterflies in your stomach"},{w:"finish line",m:"the line that marks the end of a race"}],[{w:"advice",m:"an idea someone gives you to help you decide what to do"},{w:"friendship",m:"the caring connection between friends"}]],
- [[{w:"weigh",m:"here it means to think carefully about both sides"},{w:"affect",m:"to change or influence something"}],[{w:"adaptation",m:"a special feature that helps a creature survive"},{w:"expedition",m:"a journey made to explore or discover"}],[{w:"mood",m:"the feeling a piece of writing gives the reader"},{w:"rhyme",m:"words that end with the same sound, like cat/hat"}],[{w:"release",m:"to let something go out"},{w:"depend",m:"to need something or someone in order to live or work"}]]
+ [[{w:"collar",m:"a band worn around an animal's neck"},{w:"poster",m:"a big sign with words or pictures on it"}],[{w:"fort",m:"a cozy hideout built from things at home"},{w:"flashlight",m:"a small light you carry in your hand"}],[{w:"windowsill",m:"the flat ledge at the bottom of a window"},{w:"measure",m:"to find out how big or tall something is"}],[{w:"proud",m:"feeling happy about something you did well"},{w:"teammate",m:"a person on the same team as you"}],[{w:"shelf",m:"a flat board where books are kept"},{w:"brave",m:"not afraid to try something hard"}],[{w:"windy",m:"with lots of moving air"},{w:"tight",m:"held firmly, not loose"}]],
+ [[{w:"growled",m:"made a low, rumbling sound"},{w:"sniffed",m:"breathed in through the nose to smell something"}],[{w:"powdery",m:"soft and fine, like powder"},{w:"scooped",m:"picked up with a curved movement, like a spoon"}],[{w:"squeaky",m:"making a high, short sound"},{w:"flapped",m:"moved up and down quickly, like wings"}],[{w:"handful",m:"as much as one hand can hold"},{w:"amazing",m:"surprising and wonderful"}],[{w:"curled",m:"tucked into a round shape"},{w:"ruffled",m:"moved or messed up a little, like by wind"}],[{w:"shiny",m:"bright and reflecting light"},{w:"stomped",m:"stepped down hard with your foot"}]],
+ [[{w:"loyal",m:"always staying true to someone"},{w:"companion",m:"a friend who spends time with you"}],[{w:"cozy",m:"warm, soft, and comfortable"},{w:"suggest",m:"to offer an idea for someone to try"}],[{w:"floated",m:"rested on top of the water without sinking"},{w:"brave",m:"not letting fear stop you"}],[{w:"nectar",m:"the sweet liquid inside flowers"},{w:"pollen",m:"tiny yellow powder flowers make, which helps new plants grow"}],[{w:"exercise",m:"moving your body to stay strong and healthy"},{w:"focus",m:"to pay close attention to one thing"}],[{w:"ripe",m:"fully grown and ready to eat"},{w:"tower",m:"here it means to stand very tall over something"}]],
+ [[{w:"crown",m:"a special hat worn by kings and queens — here, a paper one!"},{w:"treasure hunt",m:"a game where you follow clues to find hidden things"}],[{w:"oxygen",m:"the part of the air that people and animals need to breathe"},{w:"neighborhood",m:"the area around where you live"}],[{w:"flickered",m:"blinked on and off unsteadily"},{w:"memory",m:"something you remember from the past"}],[{w:"clever",m:"smart in a creative way"},{w:"materials",m:"the stuff things are made from"}],[{w:"squeezed",m:"pressed hard to get juice out"},{w:"pitcher",m:"a tall container used for pouring drinks"}],[{w:"drill",m:"a practice run for a real emergency"},{w:"hose",m:"a long tube that carries water"}]],
+ [[{w:"however",m:"a word that means “but” — it shows a different idea is coming"},{w:"practice",m:"doing something again and again to get better at it"}],[{w:"crisp",m:"cool and fresh (for air)"},{w:"costume",m:"clothes worn to look like someone or something else"}],[{w:"argue",m:"to give reasons for different opinions"},{w:"curl up",m:"to tuck yourself into a small, cozy ball"}],[{w:"adventure",m:"an exciting journey or experience"},{w:"stronger",m:"having more power or skill than before"}],[{w:"sprout",m:"to start to grow out of a seed"},{w:"caretaker",m:"a person who looks after something or someone"}],[{w:"energy",m:"the power your body uses to move and work"},{w:"traffic",m:"many cars moving (or stuck) on a road"}]],
+ [[{w:"trunk",m:"an elephant's long nose, used like a hand"},{w:"recognize",m:"to know someone or something when you see them again"}],[{w:"include",m:"to let someone join in"},{w:"secret",m:"something not many people know"}],[{w:"moat",m:"a ring of water dug around a castle"},{w:"shore",m:"the land right at the edge of the water"}],[{w:"borrow",m:"to take something and give it back later"},{w:"host",m:"to hold an event for guests"}],[{w:"migrate",m:"to travel a long way to live in a new place for a while"},{w:"hatch",m:"to break out of an egg"}],[{w:"patchwork",m:"made of many different pieces joined together"},{w:"valley",m:"low land between hills or mountains"}]],
+ [[{w:"stormy",m:"with strong wind, rain, or thunder"},{w:"gently",m:"in a soft, careful way"}],[{w:"whispered",m:"spoke in a very quiet voice"},{w:"exactly",m:"precisely — just the right thing, no different"}],[{w:"fluttery",m:"a nervous, wobbly feeling, like butterflies in your stomach"},{w:"finish line",m:"the line that marks the end of a race"}],[{w:"advice",m:"an idea someone gives you to help you decide what to do"},{w:"friendship",m:"the caring connection between friends"}],[{w:"wound",m:"here it means turned a key to make a clock run"},{w:"twinkled",m:"sparkled with a happy light"}],[{w:"glinting",m:"flashing with a small, bright light"},{w:"stripe",m:"a long, thin band of a different color"}]],
+ [[{w:"weigh",m:"here it means to think carefully about both sides"},{w:"affect",m:"to change or influence something"}],[{w:"adaptation",m:"a special feature that helps a creature survive"},{w:"expedition",m:"a journey made to explore or discover"}],[{w:"mood",m:"the feeling a piece of writing gives the reader"},{w:"rhyme",m:"words that end with the same sound, like cat/hat"}],[{w:"release",m:"to let something go out"},{w:"depend",m:"to need something or someone in order to live or work"}],[{w:"evaporation",m:"when a liquid slowly turns into a gas and rises into the air"},{w:"condense",m:"to change from a gas back into tiny liquid drops"}],[{w:"evidence",m:"facts that show something is true"},{w:"critic",m:"here it means a person who argues against an idea"}]]
 ],
   placement: {
  passage:"<p>Lila found a tiny striped seed on the sidewalk on her way home from school. She tucked it into her pocket and showed it to her grandpa. \u201CThat looks like a sunflower seed,\u201D he said. \u201CLet\u2019s plant it and see.\u201D Lila filled a small pot with soil, poked a hole with her finger, and dropped the seed in. She watered it every morning before school.</p><p>For six days, nothing happened. On the seventh morning, a tiny green sprout curled out of the soil. Lila grinned and ran to tell Grandpa. By summer, the plant was taller than Lila, and a big yellow flower smiled at the sun. Lila learned that good things can take time to grow.</p>",
