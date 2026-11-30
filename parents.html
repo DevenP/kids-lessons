@@ -4,6 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#FFFBF2" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Lessons Progress" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" href="og-kids.png" />
 <meta name="description" content="A parent overview of a Kumon-style math and reading program — live progress, where your child is starting, how lessons work, and what comes next." />
 <meta property="og:title" content="Parent View" />
 <meta property="og:description" content="A math & reading program — live progress, levels, and how it works." />
@@ -202,6 +209,42 @@
   .live-empty,.live-loading,.live-fallback-note{margin:16px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px;color:var(--muted);line-height:1.55}
   .live-fallback-note{background:var(--amber-soft);color:var(--ink)}
   @media(max-width:720px){.live-subjects{grid-template-columns:1fr}}
+  /* Getting-started checklist (Overview, pre-placement only) */
+  .start-card{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .start-card h2{margin:0;font-family:"Newsreader",serif;font-size:26px;line-height:1.1}
+  .start-card .start-sub{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+  .start-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+  .start-steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface-2)}
+  .start-steps li.current{background:var(--teal-soft)}
+  .start-num{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13.5px;margin-top:1px}
+  .start-steps li.current .start-num{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){ .start-steps li.current .start-num{color:#06231F} }
+  .start-steps p{margin:0;font-size:15px;line-height:1.5}
+  .start-tag{display:inline-block;margin-left:8px;background:var(--teal);color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;vertical-align:2px;white-space:nowrap}
+  @media (prefers-color-scheme: dark){ .start-tag{color:#06231F} }
+
+  /* Insight cards (Overview): weekly summary + worth a look */
+  .insight-card{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .insight-card h2{margin:0;font-family:"Newsreader",serif;font-size:26px;line-height:1.1}
+  .insight-card .insight-sub{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+  .week-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .week-stat{background:var(--surface-2);border-radius:14px;padding:14px 16px}
+  .week-stat b{display:block;font-size:30px;line-height:1;font-weight:800;letter-spacing:-.03em}
+  .week-stat label{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted);font-weight:600}
+  .week-note{margin:14px 0 0;font-size:14.5px;color:var(--muted);line-height:1.55}
+  .week-chart-title{margin:20px 0 0;font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:var(--teal)}
+  .week-chart{display:flex;align-items:flex-end;gap:10px;margin-top:12px}
+  .week-col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;min-width:0}
+  .week-val{font-size:13px;font-weight:800;line-height:1;margin-bottom:6px}
+  .week-bar{width:100%;max-width:52px;background:var(--teal);border-radius:8px 8px 4px 4px;min-height:4px}
+  .week-bar.zero{background:var(--line)}
+  .week-label{margin-top:8px;font-size:11.5px;line-height:1.25;color:var(--muted);font-weight:600;text-align:center}
+  .week-col.current .week-label{color:var(--ink);font-weight:800}
+  .look-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .look-list li{background:var(--surface-2);border-radius:12px;padding:11px 14px;font-size:14.5px;line-height:1.5}
+  .look-list li b{font-weight:800}
+  .live-updated{margin:6px 0 0 !important;font-size:13px !important;color:var(--teal) !important;font-weight:700}
+
   /* Locked / verifying states — shown when no valid personal link is present */
   .locked-wrap{padding:56px 0 24px;max-width:620px;margin:0 auto;text-align:center}
   .locked-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:36px 28px}
@@ -325,12 +368,26 @@
 
   <!-- OVERVIEW TAB: live progress + starting point -->
   <div class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+  <!-- GETTING STARTED: shown only while this student has no placement
+       submission yet (and no progress rows); hidden by renderOverviewExtras()
+       once a placement exists and the Starting point snapshot takes over. -->
+  <div class="start-card" id="startChecklist" hidden>
+    <h2>Getting started</h2>
+    <p class="start-sub">Three quick steps and <span class="sname">your child</span> is underway.</p>
+    <ol class="start-steps">
+      <li class="current"><span class="start-num" aria-hidden="true">1</span><p>Open <span class="pn-poss">their</span> lessons link on <span class="pn-poss">their</span> device<span class="start-tag">Start here</span></p></li>
+      <li><span class="start-num" aria-hidden="true">2</span><p><span class="pn-sub-c">They</span> <span class="pv" data-s="takes" data-p="take">take</span> the Placement Check — it sets <span class="pn-poss">their</span> starting levels</p></li>
+      <li><span class="start-num" aria-hidden="true">3</span><p><span class="pn-poss-c">Their</span> first lessons appear, ready to start</p></li>
+    </ol>
+  </div>
+
   <!-- LIVE PROGRESS -->
   <div class="live" aria-label="Live progress">
     <div class="live-head">
       <div>
         <h2>Live progress</h2>
         <p>Current status — updated as <span class="sname">your child</span>'s work is verified.</p>
+        <p class="live-updated" id="liveUpdated" hidden></p>
       </div>
       <span class="live-badge" id="liveBadge"><i></i> Live</span>
     </div>
@@ -338,6 +395,13 @@
       <div class="live-loading" id="liveLoading">Loading live progress…</div>
     </div>
   </div>
+
+  <!-- WEEKLY SUMMARY + WORTH A LOOK: populated by renderOverviewExtras()
+       from the same progress payload (submissions feed, results, attempts
+       map). The weekly card always renders once data loads; the
+       worth-a-look mount stays empty unless a set qualifies. -->
+  <div id="weeklyMount"></div>
+  <div id="worthMount"></div>
 
   <!-- STARTING POINT SNAPSHOT: shown only when this student has a placement
        submission; heading, date, and levels are filled in from the live
@@ -908,6 +972,294 @@
     if (noteRef) noteRef.hidden = false;
   }
 
+  // ---- Overview extras: checklist, weekly summary, worth a look, updated ----
+  // All four are driven by the same progress payload the page already loads
+  // (progress rows, results, submissions feed, stars/attempts maps) — no new
+  // endpoints. Dynamic strings are inserted with textContent only.
+  function subIsPlacementAny(item){
+    if (subIsPlacement(item)) return true;
+    var lid = String(subField(item, ['lesson_id','lessonId']) || '').trim().toUpperCase();
+    return lid === 'PLACEMENT';
+  }
+  function subDate(item){
+    var fields = ['received_at','date','submitted_at','timestamp','time','created_at'];
+    for (var i = 0; i < fields.length; i++){
+      var v = item ? item[fields[i]] : null;
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        var t = new Date(v).getTime();
+        if (!isNaN(t)) return t;
+      }
+    }
+    return NaN;
+  }
+  function starsForScore(p){
+    var n = parseFloat(p);
+    if (isNaN(n)) return 0;
+    return n >= 90 ? 3 : n >= 70 ? 2 : n >= 50 ? 1 : 0;
+  }
+  function subStars(item){
+    var raw = item ? item.stars : null;
+    if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
+      var n = parseInt(raw, 10);
+      if (!isNaN(n)) return Math.max(0, Math.min(3, n));
+    }
+    return starsForScore(subField(item, ['score_percent','score','percent']));
+  }
+  // Parse a lesson_id like "math-L1-A" / "reading-L2-C" into display parts
+  // plus a canonical id ("math-L1-A" / "reading-L2-C"). Null for placement
+  // or anything unparseable.
+  function lessonIdParts(raw){
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s || s.toUpperCase().indexOf('PLACEMENT') > -1) return null;
+    var low = s.toLowerCase();
+    var key = null;
+    if (low.indexOf('math') > -1) key = 'math';
+    else if (low.indexOf('read') > -1) key = 'reading';
+    if (!key) return null;
+    var lm = s.match(/L\s*(\d+)/i) || s.match(/level\s*(\d+)/i);
+    if (!lm) return null;
+    var level = parseInt(lm[1], 10);
+    if (isNaN(level) || level < 1) return null;
+    var tail = s.split('-').pop();
+    var sm = String(tail == null ? '' : tail).trim().toUpperCase().match(/([A-F])/);
+    if (!sm) return null;
+    return { key: key, level: level, set: sm[1],
+             label: key === 'math' ? 'Math' : 'Reading & Writing',
+             id: key + '-L' + level + '-' + sm[1] };
+  }
+  // The set of canonical lesson ids this student has mastered, from three
+  // sources in the payload: PASS results carrying a lesson_id, PASS results
+  // joined to the submissions feed by code, and the progress pointers
+  // (every set before a subject's current pointer, unioned with its
+  // recorded mastered count at 6 sets per level).
+  function buildMasteredLessons(progress, results, mySubs){
+    var mastered = {};
+    function mark(raw){ var p = lessonIdParts(raw); if (p) mastered[p.id] = true; }
+    var byCode = {};
+    (mySubs || []).forEach(function(s){
+      var code = String(subField(s, ['code']) || '');
+      var lid = subField(s, ['lesson_id','lessonId']);
+      if (code && lid) byCode[code] = lid;
+    });
+    (results || []).forEach(function(r){
+      var verdict = String(r[2] || '').toUpperCase();
+      if (verdict.indexOf('PASS') < 0) return;
+      if (r[7]) mark(r[7]);
+      var code = String(r[0] || '');
+      if (code && byCode[code]) mark(byCode[code]);
+    });
+    (progress || []).forEach(function(r){
+      var subj = String(r[0] || '').toLowerCase();
+      var key = subj.indexOf('math') > -1 ? 'math' : (subj.indexOf('read') > -1 ? 'reading' : null);
+      if (!key) return;
+      var lvlM = String(r[1] == null ? '' : r[1]).match(/(\d+)/);
+      var lvl = lvlM ? parseInt(lvlM[1], 10) : NaN;
+      var setM = String(r[2] == null ? '' : r[2]).toUpperCase().match(/([A-F])/);
+      var count = parseInt(r[3], 10);
+      if (isNaN(count) || count < 0) count = 0;
+      var total = count, idx;
+      if (!isNaN(lvl) && lvl >= 1 && setM) {
+        var curIdx = (lvl - 1) * 6 + (setM[1].charCodeAt(0) - 65);
+        total = Math.max(curIdx, count);
+      }
+      for (idx = 0; idx < total; idx++) {
+        mastered[key + '-L' + (Math.floor(idx / 6) + 1) + '-' + String.fromCharCode(65 + (idx % 6))] = true;
+      }
+    });
+    return mastered;
+  }
+  function fmtUpdated(d){
+    var time;
+    try { time = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); }
+    catch(e){ time = d.toLocaleTimeString(); }
+    var now = new Date();
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+      return 'Updated today at ' + time;
+    }
+    var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) {
+      return 'Updated yesterday at ' + time;
+    }
+    var opts = {month:'short', day:'numeric'};
+    if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+    var day;
+    try { day = d.toLocaleDateString(undefined, opts); } catch(e){ day = d.toDateString(); }
+    return 'Updated ' + day + ' at ' + time;
+  }
+  function renderUpdated(progress){
+    var el = document.getElementById('liveUpdated');
+    if (!el) return;
+    var best = null;
+    (progress || []).forEach(function(r){
+      var t = new Date(r[4]).getTime();
+      if (!isNaN(t) && (best === null || t > best)) best = t;
+    });
+    // Fall back to the moment the data loaded when no row carries a
+    // parseable last_updated.
+    var d = best !== null ? new Date(best) : new Date();
+    el.textContent = fmtUpdated(d);
+    el.hidden = false;
+  }
+  function renderOverviewExtras(data, progress, results){
+    var hasFeed = Array.isArray(data.submissions);
+    var mySubs = hasFeed ? data.submissions.filter(subBelongs) : [];
+    var placements = mySubs.filter(subIsPlacementAny);
+
+    // 1) Getting-started checklist: only before any placement exists (and
+    // before any progress rows — a student with progress has started).
+    var checklist = document.getElementById('startChecklist');
+    if (checklist) checklist.hidden = !(hasFeed && !placements.length && !(progress && progress.length));
+
+    var mastered = buildMasteredLessons(progress, results, mySubs);
+    var now = Date.now();
+    var WEEK = 7 * 24 * 60 * 60 * 1000;
+    var DAY = 24 * 60 * 60 * 1000;
+
+    // 2) Weekly summary: last 7 days from the submissions feed + results.
+    var mount = document.getElementById('weeklyMount');
+    if (mount) {
+      var sentWeek = 0, starsWeek = 0;
+      mySubs.forEach(function(s){
+        if (subIsPlacementAny(s)) return;
+        var t = subDate(s);
+        if (isNaN(t) || t < now - WEEK || t > now + DAY) return;
+        sentWeek++;
+        if (subIsVerified(s)) starsWeek += subStars(s);
+      });
+      // Verified PASS results bucketed by week: 0 = last 7 days … 5 = the
+      // week 5–6 weeks ago. A set counts once per week bucket.
+      var buckets = [0, 0, 0, 0, 0, 0];
+      var seenPass = {};
+      (results || []).forEach(function(r){
+        var verdict = String(r[2] || '').toUpperCase();
+        if (verdict.indexOf('PASS') < 0) return;
+        var t = new Date(r[1]).getTime();
+        if (isNaN(t)) return;
+        var age = now - t;
+        if (age < -DAY || age >= 6 * WEEK) return;
+        var b = age < 0 ? 0 : Math.floor(age / WEEK);
+        var p = lessonIdParts(r[7]);
+        var dedupe = b + '|' + (p ? p.id : 'code:' + String(r[0] || ''));
+        if (seenPass[dedupe]) return;
+        seenPass[dedupe] = true;
+        buckets[b]++;
+      });
+      var card = document.createElement('div');
+      card.className = 'insight-card';
+      var h = document.createElement('h2');
+      h.textContent = 'This week';
+      card.appendChild(h);
+      var sub = document.createElement('p');
+      sub.className = 'insight-sub';
+      sub.textContent = 'The last 7 days, at a glance.';
+      card.appendChild(sub);
+      var stats = document.createElement('div');
+      stats.className = 'week-stats';
+      [[sentWeek, 'Sets sent in'], [buckets[0], 'Sets mastered'], [starsWeek, 'Stars earned']].forEach(function(pair){
+        var cell = document.createElement('div');
+        cell.className = 'week-stat';
+        var bEl = document.createElement('b');
+        bEl.textContent = String(pair[0]);
+        var lEl = document.createElement('label');
+        lEl.textContent = pair[1];
+        cell.appendChild(bEl);
+        cell.appendChild(lEl);
+        stats.appendChild(cell);
+      });
+      card.appendChild(stats);
+      if (!sentWeek) {
+        var note = document.createElement('p');
+        note.className = 'week-note';
+        note.textContent = 'No sets sent in yet this week — activity will appear here as ' + PRONOUNS.sub + ' works.';
+        card.appendChild(note);
+      }
+      var ct = document.createElement('p');
+      ct.className = 'week-chart-title';
+      ct.textContent = 'Sets mastered per week';
+      card.appendChild(ct);
+      var chart = document.createElement('div');
+      chart.className = 'week-chart';
+      var max = 1, bi;
+      for (bi = 0; bi < 6; bi++) if (buckets[bi] > max) max = buckets[bi];
+      for (bi = 5; bi >= 0; bi--) {
+        var count = buckets[bi];
+        var col = document.createElement('div');
+        col.className = 'week-col' + (bi === 0 ? ' current' : '');
+        var val = document.createElement('div');
+        val.className = 'week-val';
+        val.textContent = String(count);
+        var bar = document.createElement('div');
+        bar.className = 'week-bar' + (count ? '' : ' zero');
+        bar.style.height = (count ? Math.max(14, Math.round(count / max * 84)) : 4) + 'px';
+        var lab = document.createElement('div');
+        lab.className = 'week-label';
+        if (bi === 0) lab.textContent = 'This week';
+        else if (bi === 1) lab.textContent = 'Last week';
+        else {
+          var startD = new Date(now - (bi + 1) * WEEK);
+          try { lab.textContent = startD.toLocaleDateString(undefined, {month:'short', day:'numeric'}); }
+          catch(e){ lab.textContent = startD.toDateString(); }
+        }
+        col.appendChild(val);
+        col.appendChild(bar);
+        col.appendChild(lab);
+        chart.appendChild(col);
+      }
+      card.appendChild(chart);
+      mount.innerHTML = '';
+      mount.appendChild(card);
+    }
+
+    // 3) Worth a look: 3+ attempts on a set that isn't mastered yet.
+    var worth = document.getElementById('worthMount');
+    if (worth) {
+      worth.innerHTML = '';
+      var attemptsField = (data.attempts && typeof data.attempts === 'object') ? data.attempts[selectedId] : null;
+      var lines = [];
+      if (attemptsField && typeof attemptsField === 'object') {
+        Object.keys(attemptsField).forEach(function(lid){
+          var n = parseInt(attemptsField[lid], 10);
+          if (isNaN(n) || n < 3) return;
+          var p = lessonIdParts(lid);
+          if (!p || mastered[p.id]) return;
+          lines.push({ parts: p, n: n });
+        });
+        lines.sort(function(a, b){
+          if (b.n !== a.n) return b.n - a.n;
+          if (a.parts.key !== b.parts.key) return a.parts.key < b.parts.key ? -1 : 1;
+          if (a.parts.level !== b.parts.level) return a.parts.level - b.parts.level;
+          return a.parts.set < b.parts.set ? -1 : (a.parts.set > b.parts.set ? 1 : 0);
+        });
+      }
+      if (lines.length) {
+        var wcard = document.createElement('div');
+        wcard.className = 'insight-card';
+        var wh = document.createElement('h2');
+        wh.textContent = 'Worth a look';
+        wcard.appendChild(wh);
+        var wp = document.createElement('p');
+        wp.className = 'insight-sub';
+        wp.textContent = 'A few extra tries on a set is a normal part of the process — these are the ones still coming together after several attempts.';
+        wcard.appendChild(wp);
+        var ul = document.createElement('ul');
+        ul.className = 'look-list';
+        lines.forEach(function(L){
+          var li = document.createElement('li');
+          var bEl = document.createElement('b');
+          bEl.textContent = L.parts.label + ' · Level ' + L.parts.level + ' · Set ' + L.parts.set;
+          li.appendChild(bEl);
+          li.appendChild(document.createTextNode(' — ' + L.n + ' tries so far'));
+          ul.appendChild(li);
+        });
+        wcard.appendChild(ul);
+        worth.appendChild(wcard);
+      }
+    }
+
+    // 4) Updated timestamp on Live progress.
+    renderUpdated(progress);
+  }
+
   function render(data){
     // Validate the personal link against the registry. No match (or an empty
     // registry) -> locked notice; no student's data is shown.
@@ -969,6 +1321,9 @@
     renderRecentWork(data);
     updatePlacementLine(data);
     updateSnapshot(data, progress);
+    // Overview extras (checklist, weekly summary, worth a look, updated
+    // timestamp) — same payload, no-ops where the payload lacks a field.
+    renderOverviewExtras(data, progress, results);
   }
   // Missing personal link: locked immediately, without fetching any data.
   if (!selectedId) { showLocked(); return; }
