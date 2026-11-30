@@ -229,7 +229,7 @@
       <h1><span data-student-poss>Student&rsquo;s</span> Lessons</h1>
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
-        <span class="statchip">⭐ Stars this visit: <b id="starCount">0</b></span>
+        <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / 64</span>
       </div>
     </header>
@@ -254,7 +254,7 @@
     <section class="note">
       <h3>📬 How submitting works</h3>
       <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
-      <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. If you close this page, today&rsquo;s stars on this screen reset; that&rsquo;s okay, your submitted work is already in the tracker. This device also remembers which skills you&rsquo;ve already learned, so next time you&rsquo;ll get a quick review instead of the full lesson again — that&rsquo;s just to save you time, not your official progress record.</p>
+      <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. This device also remembers which skills you&rsquo;ve already learned, so next time you&rsquo;ll get a quick review instead of the full lesson again — that&rsquo;s just to save you time, not your official progress record.</p>
     </section>
 
     <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
@@ -502,8 +502,12 @@ function boot(){
 }
 
 /* ================= App state =================
-   Stars and finished sets are for this visit only and reset when the page
-   closes. The "learned" flags are different: they persist on this device in
+   state.stars and state.done are this visit's stars and finished sets —
+   they reset when the page closes. Lifetime banked stars live in the
+   tracker instead: the verified fetch fills state.bankedStars /
+   state.bankedByLesson (null when the backend sent no stars data, in
+   which case displays fall back to the visit-only numbers). The
+   "learned" flags are different: they persist on this device in
    localStorage (keyed by subject-level-set, e.g. "math-0-2") so a set Siya
    has already been taught opens to the compact Review screen on later
    visits instead of forcing the full Learn First teaching again. This is
@@ -650,7 +654,7 @@ function restoreCurrentDraft(){
   }
   if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
 }
-var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false};
+var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -880,6 +884,29 @@ function applyVerifiedProgress(data){
   state.verifiedProgressBySubject=progressBySubject;
   state.verifiedHasProgress=matchedProg.length>0;
   state.verifiedLoaded=true;
+  /* Lifetime banked stars (script v5.5+): data.stars maps student id ->
+     {total, by_lesson} — a set's banked stars are its best checked
+     result (0-3), and total is the sum across sets. Placement never
+     earns stars. Absent on older backends / failed fetches: the state
+     fields stay null and every stars display degrades silently to the
+     visit-only behavior below. */
+  var starsField=(data.stars&&typeof data.stars==="object")?data.stars:((data.Stars&&typeof data.Stars==="object")?data.Stars:null);
+  if(starsField){
+    var myStars=starsField[ACTIVE_STUDENT_ID];
+    if(myStars&&typeof myStars==="object"){
+      var bankedTotal=parseInt(myStars.total,10);
+      if(!isNaN(bankedTotal)&&bankedTotal>=0){
+        state.bankedStars=bankedTotal;
+        var cleanByLesson={};
+        var rawByLesson=(myStars.by_lesson&&typeof myStars.by_lesson==="object")?myStars.by_lesson:{};
+        Object.keys(rawByLesson).forEach(function(k){
+          var v=parseInt(rawByLesson[k],10);
+          if(!isNaN(v)&&v>=0&&v<=3)cleanByLesson[k]=v;
+        });
+        state.bankedByLesson=cleanByLesson;
+      }
+    }
+  }
   /* ---- Server-as-source-of-truth reconciliation (successful fetch only) ----
      Every failure path in fetchVerifiedProgress() returns before this
      point, so local state is never touched when the tracker is
@@ -1036,8 +1063,30 @@ function renderPlacementBanner(){
     if(sb)sb.addEventListener("click",function(){startPlacement();});
   }
 }
+/* Banked stars for one set, from the verified payload's by_lesson map
+   (lesson ids are "<subject>-L<level>-<setLetter>", e.g. "math-L1-A";
+   the on-device subject key for reading is "read"). Returns null when
+   the stars data is absent or has no entry for the set. */
+function bankedStarsFor(subject,li,si){
+  if(!state.bankedByLesson)return null;
+  var id=(subject==="math"?"math":"reading")+"-L"+(li+1)+"-"+SET_NAMES[si];
+  var v=state.bankedByLesson[id];
+  return (typeof v==="number"&&isFinite(v))?v:null;
+}
 function renderHome(){
-  document.getElementById("starCount").textContent=state.stars;
+  /* Stars pill: with banked stars loaded from the tracker, show the
+     LIFETIME total, with this visit's not-yet-checked stars appended
+     as a pending hint. Without them (fetch failed / older backend),
+     keep the original visit-only label exactly as before. */
+  var chip=document.getElementById("starsChip");
+  if(chip){
+    if(typeof state.bankedStars==="number"){
+      var pending=state.stars||0;
+      chip.innerHTML="⭐ Stars: <b>"+state.bankedStars+"</b>"+(pending>0?" (+"+pending+" waiting for checking)":"");
+    }else{
+      chip.innerHTML='⭐ Stars this visit: <b>'+state.stars+"</b>";
+    }
+  }
   /* Sets finished: verified mastered total when the tracker fetch
      succeeded, otherwise this visit's on-device count. */
   document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
@@ -1066,7 +1115,14 @@ function levelCard(subject,lv,li){
     var learned=hasAttemptedSet(subject,li,si);
     var freshLabel="📚 Learn first · "+sub;
     var isStartHere=!!(subjectStart&&subjectStart.li===li&&subjectStart.si===si);
-    setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?"✓ Completed":(learned?sub:freshLabel)))+'</small></button>';
+    /* A verified-completed set shows its banked stars when the tracker
+       sent them ("✓ 3 ⭐ · Completed"); 0 banked stars (or no stars
+       data) keeps the plain label. A set finished this visit keeps
+       this visit's score/stars — the banked value takes over on the
+       next load. */
+    var banked=bankedStarsFor(subject,li,si);
+    var vLabel=(banked&&banked>0)?"✓ "+banked+" ⭐ · Completed":"✓ Completed";
+    setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel)))+'</small></button>';
   }
   div.innerHTML='<div class="level-head"><span class="lvl-tag'+(isMath?"":" read")+'">'+(isMath?"🔢 Math":"📖 Reading")+" · Level "+(li+1)+'</span><h3>'+esc(lv.title)+'</h3></div><p class="sub">'+esc(lv.sub)+'</p><div class="sets">'+setsHtml+'</div>';
   var btns=div.querySelectorAll(".setbtn");
