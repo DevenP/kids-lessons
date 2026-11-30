@@ -4,15 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="description" content="A parent overview of Siya's Kumon-style math and reading program — where she is starting, how lessons work, and what comes next." />
-<meta property="og:title" content="Siya Parent View" />
-<meta property="og:description" content="Siya's 3rd grade math & reading program — live progress, levels, and how it works." />
+<meta name="description" content="A parent overview of a Kumon-style math and reading program — live progress, where your child is starting, how lessons work, and what comes next." />
+<meta property="og:title" content="Parent View" />
+<meta property="og:description" content="A 3rd grade math & reading program — live progress, levels, and how it works." />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://devenp.github.io/kids-lessons/og-parents.png" />
 <meta property="og:url" content="https://devenp.github.io/kids-lessons/parents.html" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
-<title>Siya Parent View</title>
+<title>Parent View</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
@@ -163,16 +163,56 @@
   .live-empty,.live-loading,.live-fallback-note{margin:16px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px;color:var(--muted);line-height:1.55}
   .live-fallback-note{background:var(--amber-soft);color:var(--ink)}
   @media(max-width:720px){.live-subjects{grid-template-columns:1fr}}
+  /* Locked / verifying states — shown when no valid personal link is present */
+  .locked-wrap{padding:56px 0 24px;max-width:620px;margin:0 auto;text-align:center}
+  .locked-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:36px 28px}
+  .locked-icon{font-size:40px;line-height:1;margin-bottom:14px}
+  .locked-card h1{font-size:32px;line-height:1.15;margin:0 0 12px}
+  .locked-card p{margin:0;color:var(--muted);font-size:16.5px;line-height:1.6}
+  .locked-card p + p{margin-top:12px;font-size:14.5px}
+  .checking-wrap{padding:56px 0 24px;text-align:center;color:var(--muted);font-size:16px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
+  <!-- LOCKED STATE: shown when ?student= is missing or doesn't match a registered student -->
+  <div id="lockedNotice" hidden>
+    <div class="locked-wrap">
+      <div class="locked-card">
+        <div class="locked-icon" aria-hidden="true">🔒</div>
+        <h1>This page needs a personal link</h1>
+        <p>Please use the full Parent View link you were given for your student. That personal link opens your student's progress, results, and lessons.</p>
+        <p>If you don't have your link handy, please ask Deven to resend it.</p>
+      </div>
+      <p style="margin-top:18px;font-size:13.5px;color:var(--muted)">Parent View — view only, no login needed with your personal link.</p>
+    </div>
+  </div>
+
+  <!-- LOAD-ERROR STATE: link present but progress couldn't be loaded/verified -->
+  <div id="loadErrorNotice" hidden>
+    <div class="locked-wrap">
+      <div class="locked-card">
+        <div class="locked-icon" aria-hidden="true">🔒</div>
+        <h1>Progress couldn't load right now</h1>
+        <p>Please check your connection and open your full personal Parent View link again. No progress is shown until your link can be verified.</p>
+        <p>If it keeps happening, please ask Deven to resend your link.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFYING STATE: shown briefly while a ?student= link is checked -->
+  <div id="checkingState">
+    <div class="checking-wrap">Checking your link…</div>
+  </div>
+
+  <div id="studentContent" hidden>
+
   <!-- HERO -->
   <div class="hero">
-    <span class="eyebrow"><i></i> For Siya's parents • 3rd Grade</span>
-    <h1>Siya's learning,<br><em>at a glance.</em></h1>
-    <p class="lede">Hi — this page is for you. Siya, <strong>9 years old, 3rd grade</strong>, is starting a Kumon-style daily practice program in <strong>Math and Reading &amp; Writing</strong>. Small steps, every day, until each skill is fast and solid — then she moves up.</p>
+    <span class="eyebrow"><i></i> For <span class="sname">your child</span>'s parents • 3rd Grade</span>
+    <h1><span class="sname">your child</span>'s learning,<br><em>at a glance.</em></h1>
+    <p class="lede">Hi — this page is for you. <span class="sname">your child</span>, <strong>9 years old, 3rd grade</strong>, is starting a Kumon-style daily practice program in <strong>Math and Reading &amp; Writing</strong>. Small steps, every day, until each skill is fast and solid — then she moves up.</p>
     <div class="hero-meta">
       <div class="pill">8 levels <span>per subject</span></div>
       <div class="pill">64 sets <span>total</span></div>
@@ -182,10 +222,10 @@
 
     <div class="cta-bar">
       <div>
-        <h2>Want to see what Siya sees?</h2>
-        <p>This is her kid page — the lessons themselves. You can open it to preview a set, or share it to her device.</p>
+        <h2>Want to see what <span class="sname">your child</span> sees?</h2>
+        <p>This is the student page — the lessons themselves. You can open it to preview a set, or share it to her device.</p>
       </div>
-      <a class="btn" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open Siya's lessons →</a>
+      <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open <span class="sname">your child</span>'s lessons →</a>
     </div>
   </div>
 
@@ -194,7 +234,7 @@
     <div class="live-head">
       <div>
         <h2>Live progress</h2>
-        <p>Current status from the family tracker — updated as Siya's work is verified.</p>
+        <p>Current status from the family tracker — updated as <span class="sname">your child</span>'s work is verified.</p>
       </div>
       <span class="live-badge" id="liveBadge"><i></i> Live</span>
     </div>
@@ -208,7 +248,7 @@
     <div class="snapshot-head">
       <div>
         <h2>Starting point — Nov 29, 2026</h2>
-        <p>Where Siya began on <strong>November 29, 2026</strong>, before the first lesson. For her current status, see Live progress above.</p>
+        <p>Where <span class="sname">your child</span> began on <strong>November 29, 2026</strong>, before the first lesson. For her current status, see Live progress above.</p>
       </div>
       <span class="badge">Starting point • Nov 29, 2026</span>
     </div>
@@ -268,7 +308,7 @@
       <div class="num">2</div>
       <div>
         <h2>How it works, day to day</h2>
-        <p>For Siya it's one tap. For you, here's what happens behind it.</p>
+        <p>For <span class="sname">your child</span> it's one tap. For you, here's what happens behind it.</p>
       </div>
     </div>
 
@@ -276,12 +316,12 @@
       <div class="step">
         <div class="step-icon">📱</div>
         <h3>1. She opens her link</h3>
-        <p>Siya opens her own kid page on her device. It shows today's lesson — no parent menus, no settings, just her work.</p>
+        <p>She opens her own student page on her device. It shows today's lesson — no parent menus, no settings, just her work.</p>
       </div>
       <div class="step">
         <div class="step-icon">✏️</div>
         <h3>2. She does the lesson &amp; submits</h3>
-        <p>She works through the set, can attach a photo of her paper working-out (“show your work”), then taps <strong>Submit</strong>. Her page now sends her answers and show-your-work photos straight to the family tracker automatically on Submit — no extra steps, with a short code like <em>SIYA-XXXX</em>.</p>
+        <p>She works through the set, can attach a photo of her paper working-out (“show your work”), then taps <strong>Submit</strong>. Her page now sends her answers and show-your-work photos straight to the family tracker automatically on Submit — no extra steps, with a short submission code.</p>
       </div>
       <div class="step">
         <div class="step-icon">✓</div>
@@ -345,15 +385,15 @@
   <!-- BOTTOM CTA + NOTE -->
   <div class="cta-bar" style="margin-top:36px">
     <div>
-      <h2>Siya's lessons, ready when she is</h2>
+      <h2><span class="sname">your child</span>'s lessons, ready when she is</h2>
       <p>Bookmark this on her device, or open it yourself to see exactly what she'll be working on.</p>
     </div>
-    <a class="btn" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open Siya's lessons →</a>
+    <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open <span class="sname">your child</span>'s lessons →</a>
   </div>
 
   <div class="note">
     <div style="font-size:22px;line-height:1">💡</div>
-    <p><strong>About live updates:</strong> The Live progress section at the top pulls the latest verified progress from the family tracker each time this page opens. Submissions are verified twice a day, so a lesson Siya just finished may not appear until the next check. The Nov 29, 2026 section is kept as her starting point for comparison.</p>
+    <p><strong>About live updates:</strong> The Live progress section at the top pulls the latest verified progress from the family tracker each time this page opens. Submissions are verified twice a day, so a lesson she just finished may not appear until the next check. The Nov 29, 2026 section is kept as her starting point for comparison.</p>
   </div>
 
   <footer>
@@ -361,12 +401,64 @@
     Starting point • November 29, 2026 • Live progress loads at the top • View only — no login needed
   </footer>
 
+  </div><!-- /studentContent -->
+
 </div>
 <script>
 (function(){
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbx2x4704F3oSkNrdUUejl3bgpV6xFo1NF9jiXZtoWVLM_qFxSblT5HZpFWhMXdogZkjag/exec?action=progress';
+  // No student identifier is ever embedded in this page: the personal link's
+  // ?student= value is the only key, validated against the registry response.
+  var LESSONS_BASE = 'https://devenp.github.io/kids-lessons/';
   var container = document.getElementById('liveContent');
   var badge = document.getElementById('liveBadge');
+  var lockedEl = document.getElementById('lockedNotice');
+  var errorEl = document.getElementById('loadErrorNotice');
+  var checkingEl = document.getElementById('checkingState');
+  var contentEl = document.getElementById('studentContent');
+
+  // Privacy: there is NO default student. A personal link (?student=<id>) is
+  // required. Missing param -> locked notice immediately, no data fetched or
+  // shown. Present param -> validated against the endpoint's students list
+  // once it loads; no match -> locked notice. Student content stays hidden
+  // until a link is verified.
+  var requested = null;
+  try { requested = new URLSearchParams(window.location.search).get('student'); } catch(e) {}
+  var selectedId = requested ? String(requested).trim() : '';
+  var selectedName = 'your child';
+  var verified = false;
+
+  function showLocked(){
+    verified = false;
+    if (checkingEl) checkingEl.hidden = true;
+    if (contentEl) contentEl.hidden = true;
+    if (errorEl) errorEl.hidden = true;
+    if (lockedEl) lockedEl.hidden = false;
+    document.title = 'Parent View';
+  }
+  function showLoadError(){
+    verified = false;
+    if (checkingEl) checkingEl.hidden = true;
+    if (contentEl) contentEl.hidden = true;
+    if (lockedEl) lockedEl.hidden = true;
+    if (errorEl) errorEl.hidden = false;
+    document.title = 'Parent View';
+  }
+  function showContent(){
+    verified = true;
+    if (checkingEl) checkingEl.hidden = true;
+    if (lockedEl) lockedEl.hidden = true;
+    if (errorEl) errorEl.hidden = true;
+    if (contentEl) contentEl.hidden = false;
+  }
+  function applyName(){
+    var spans = document.querySelectorAll('.sname');
+    for (var i = 0; i < spans.length; i++) spans[i].textContent = selectedName;
+    document.title = 'Parent View — ' + selectedName;
+    var links = document.querySelectorAll('.lessons-link');
+    for (var j = 0; j < links.length; j++) links[j].href = LESSONS_BASE + '?student=' + encodeURIComponent(selectedId);
+  }
+
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function fmtDate(v){
     if(!v) return '—';
@@ -374,16 +466,40 @@
     if(isNaN(d.getTime())) return esc(v);
     try{ return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){ return d.toDateString(); }
   }
+  // A row belongs to the selected student only when its trailing student
+  // column exactly equals the verified id. Rows with an empty student column
+  // are not attributed to anyone here — legacy rows need the student id
+  // written into the tracker itself, never guessed in client code.
+  function rowMatches(row, colIdx){
+    var v = row && row[colIdx] != null ? String(row[colIdx]).trim() : '';
+    return v !== '' && v === selectedId;
+  }
   function fallback(){
-    if(badge){ badge.textContent='Snapshot'; badge.classList.add('is-fallback'); }
-    container.innerHTML = '<div class="live-fallback-note">Live progress couldn\'t load right now — showing the last snapshot from Nov 29, 2026.</div>' +
-      '<div class="live-subjects"><div class="live-subject"><small>Math</small><h3>Level 1 · Set 1A</h3><p>0 sets mastered<br>Last updated: Nov 29, 2026</p></div>' +
-      '<div class="live-subject"><small>Reading &amp; Writing</small><h3>Level 1 · Starting set</h3><p>0 sets mastered<br>Last updated: Nov 29, 2026</p></div></div>' +
-      '<div class="live-results"><h3>Latest verified results</h3><div class="live-empty" style="margin:0">No lessons verified yet — Siya\'s first results will appear here.</div></div>';
+    // Load failure / timeout: the link could not be verified, so no student
+    // content is shown at all — just a neutral retry notice. (The verified
+    // render path still shows the starting point when a valid student simply
+    // has no progress rows yet.)
+    if (!selectedId) { showLocked(); return; }
+    showLoadError();
   }
   function render(data){
-    var progress = Array.isArray(data.progress) ? data.progress.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
-    var results = Array.isArray(data.results) ? data.results.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
+    // Validate the personal link against the registry. No match (or an empty
+    // registry) -> locked notice; no student's data is shown.
+    var students = Array.isArray(data.students) ? data.students : [];
+    var found = null;
+    students.forEach(function(st){ if (st && String(st.id) === selectedId) found = st; });
+    if (!found) { showLocked(); return; }
+    if (found.name) selectedName = String(found.name);
+    showContent();
+    applyName();
+
+    var allProgress = Array.isArray(data.progress) ? data.progress.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
+    var allResults = Array.isArray(data.results) ? data.results.slice(1).filter(function(r){return r && r.some(function(c){return String(c||'').trim()!=='';});}) : [];
+    // Progress columns: subject, current_level, current_set, mastered_sets, last_updated, student (idx 5)
+    // Results columns: code, verified_at, verdict, score_percent, notes, next_lesson, student (idx 6)
+    var progress = allProgress.filter(function(r){ return rowMatches(r, 5); });
+    var results = allResults.filter(function(r){ return rowMatches(r, 6); });
+
     var html = '';
     if(progress.length){
       html += '<div class="live-subjects">';
@@ -397,10 +513,11 @@
       html += '</div>';
     } else {
       html += '<div class="live-subjects"><div class="live-subject"><small>Math</small><h3>Level 1 · Set 1A</h3><p>0 sets mastered</p></div><div class="live-subject"><small>Reading &amp; Writing</small><h3>Level 1 · Starting set</h3><p>0 sets mastered</p></div></div>';
+      html += '<div class="live-empty" style="margin:16px 16px 0">No progress recorded for ' + esc(selectedName) + ' yet — this is the starting point. The first verified results will appear below.</div>';
     }
     html += '<div class="live-results"><h3>Latest verified results</h3>';
     if(!results.length){
-      html += '<div class="live-empty" style="margin:0">No lessons verified yet — Siya\'s first results will appear here.</div>';
+      html += '<div class="live-empty" style="margin:0">No lessons verified yet — ' + esc(selectedName) + '\'s first results will appear here.</div>';
     } else {
       var recent = results.slice().reverse().slice(0,8);
       recent.forEach(function(r){
@@ -420,6 +537,8 @@
     container.innerHTML = html;
     if(badge){ badge.innerHTML = '<i></i> Live'; }
   }
+  // Missing personal link: locked immediately, without fetching any data.
+  if (!selectedId) { showLocked(); return; }
   // Timeout guard
   var done=false;
   var timer=setTimeout(function(){ if(!done){ done=true; fallback(); } }, 12000);
