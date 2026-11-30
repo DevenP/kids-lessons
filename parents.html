@@ -66,6 +66,16 @@
   .pill{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
   .pill span{color:var(--muted);font-weight:500}
 
+  /* Tab bar — segmented control under the hero */
+  .tabbar{position:sticky;top:10px;z-index:30;display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:26px;box-shadow:0 6px 18px rgba(28,25,23,.08)}
+  .tabbar button{flex:1 1 0;appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:14.5px;line-height:1.2;padding:10px 6px;border-radius:999px;cursor:pointer;min-height:44px}
+  .tabbar button:hover{color:var(--ink)}
+  .tabbar button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .tabbar button[aria-selected="true"]{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){ .tabbar button[aria-selected="true"]{color:#06231F} }
+  @media (max-width:520px){ .tabbar button{font-size:12.5px;padding:9px 3px} }
+  .tab-panel .live-work{padding:0;margin-top:28px}
+
   /* CTA bar */
   .cta-bar{margin-top:26px;background:var(--teal);color:white;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
   @media (prefers-color-scheme: dark){ .cta-bar{background:#0F3D38} }
@@ -115,9 +125,14 @@
   /* Curriculum */
   .curr{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
   .curr-col{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-  .curr-col header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
-  .curr-col header h3{margin:0;font-size:18px}
-  .curr-col header p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+  .curr-col summary{padding:16px 18px 12px;border-bottom:1px solid var(--line);cursor:pointer;list-style:none;position:relative}
+  .curr-col summary::-webkit-details-marker{display:none}
+  .curr-col summary::marker{content:""}
+  .curr-col summary::after{content:"▾";position:absolute;right:18px;top:14px;color:var(--muted);font-size:15px}
+  .curr-col:not([open]) summary{border-bottom:none}
+  .curr-col:not([open]) summary::after{content:"▸"}
+  .curr-col summary h3{margin:0;font-size:18px;padding-right:26px}
+  .curr-col summary p{margin:2px 0 0;font-size:13.5px;color:var(--muted);padding-right:26px}
   .level{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:flex-start}
   .level:last-child{border-bottom:none}
   .level-num{width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:var(--bg-2);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px}
@@ -299,6 +314,16 @@
     </div>
   </div>
 
+  <!-- TAB BAR -->
+  <nav class="tabbar" role="tablist" aria-label="Sections of this page">
+    <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-work" aria-controls="panel-work" aria-selected="false" tabindex="-1">Recent Work</button>
+    <button type="button" role="tab" id="tab-curriculum" aria-controls="panel-curriculum" aria-selected="false" tabindex="-1">Curriculum</button>
+    <button type="button" role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1">How It Works</button>
+  </nav>
+
+  <!-- OVERVIEW TAB: live progress + starting point -->
+  <div class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
   <!-- LIVE PROGRESS -->
   <div class="live" aria-label="Live progress">
     <div class="live-head">
@@ -348,6 +373,65 @@
     </div>
   </div>
 
+  </div><!-- /panel-overview -->
+
+  <!-- RECENT WORK TAB: the submissions feed renders into #recentWorkMount -->
+  <div class="tab-panel" id="panel-work" role="tabpanel" aria-labelledby="tab-work" hidden>
+    <div class="live-empty" id="recentWorkEmpty" style="margin:28px 0 0">No work has been sent in yet — when <span class="sname">your child</span> submits a lesson, it will appear here with the answers, ready to review.</div>
+    <div id="recentWorkMount"></div>
+  </div><!-- /panel-work -->
+
+  <!-- CURRICULUM TAB -->
+  <div class="tab-panel" id="panel-curriculum" role="tabpanel" aria-labelledby="tab-curriculum" hidden>
+  <!-- CURRICULUM -->
+  <section>
+    <div class="section-head">
+      <div class="num">3</div>
+      <div>
+        <h2>The full path — 8 levels each</h2>
+        <p>96 sets in total. <span class="pn-sub-c">They</span> <span class="pv" data-s="starts" data-p="start">start</span> at the level <span class="pn-poss">their</span> placement check sets for each subject and <span class="pv" data-s="works" data-p="work">work</span> up at <span class="pn-poss">their</span> own pace.</p>
+      </div>
+    </div>
+
+    <div class="curr">
+      <details class="curr-col" open>
+        <summary>
+          <h3>🔢 Math</h3>
+          <p>Number sense → fluency → fractions → bridge level</p>
+        </summary>
+        <div class="level"><div class="level-num">1</div><div><b>Number Sense &amp; Add / Subtract</b><span>Place value, carrying &amp; borrowing</span></div></div>
+        <div class="level"><div class="level-num">2</div><div><b>Multiplication</b><span>Times tables and beyond</span></div></div>
+        <div class="level"><div class="level-num">3</div><div><b>Division</b><span>Sharing fairly, division facts</span></div></div>
+        <div class="level"><div class="level-num">4</div><div><b>Multi-digit &amp; Long Division</b><span>Bigger numbers, multi-step work</span></div></div>
+        <div class="level"><div class="level-num">5</div><div><b>Fractions</b><span>Parts, equivalence, adding fractions</span></div></div>
+        <div class="level"><div class="level-num">6</div><div><b>Decimals &amp; Money</b><span>Decimal place value, real-world money</span></div></div>
+        <div class="level"><div class="level-num">7</div><div><b>Measurement &amp; Geometry</b><span>Units, area, shapes &amp; angles</span></div></div>
+        <div class="level"><div class="level-num">8</div><div><b>Bridge Level</b><span>Ready for what's next</span></div></div>
+      </details>
+
+      <details class="curr-col" open>
+        <summary>
+          <h3>📖 Reading &amp; Writing</h3>
+          <p>Sentences → paragraphs → independent writing</p>
+        </summary>
+        <div class="level"><div class="level-num">1</div><div><b>Sentences</b><span>Complete ideas, punctuation</span></div></div>
+        <div class="level"><div class="level-num">2</div><div><b>Stronger Sentences</b><span>Detail, variety, word choice</span></div></div>
+        <div class="level"><div class="level-num">3</div><div><b>Paragraphs</b><span>Topic sentences &amp; supporting details</span></div></div>
+        <div class="level"><div class="level-num">4</div><div><b>Paragraphs That Flow</b><span>Transitions &amp; organization</span></div></div>
+        <div class="level"><div class="level-num">5</div><div><b>Multi-Paragraph</b><span>Planning longer pieces</span></div></div>
+        <div class="level"><div class="level-num">6</div><div><b>Essays &amp; Dialogue</b><span>Structure, voice, conversation</span></div></div>
+        <div class="level"><div class="level-num">7</div><div><b>Independent Writer I</b><span>Writing with less scaffolding</span></div></div>
+        <div class="level"><div class="level-num">8</div><div><b>Independent Writer II</b><span>Confident, independent writing</span></div></div>
+      </details>
+    </div>
+
+    <p style="margin:14px 2px 0;font-size:14px;color:var(--muted)">Each level has 6 sets (A–F). Finishing a level in one subject doesn't hold up the other — Math and Reading move independently, at the pace each one needs.</p>
+  </section>
+
+  </div><!-- /panel-curriculum -->
+
+  <!-- HOW IT WORKS TAB -->
+  <div class="tab-panel" id="panel-how" role="tabpanel" aria-labelledby="tab-how" hidden>
   <!-- WHAT THIS IS -->
   <section>
     <div class="section-head">
@@ -407,51 +491,6 @@
     </div>
   </section>
 
-  <!-- CURRICULUM -->
-  <section>
-    <div class="section-head">
-      <div class="num">3</div>
-      <div>
-        <h2>The full path — 8 levels each</h2>
-        <p>96 sets in total. <span class="pn-sub-c">They</span> <span class="pv" data-s="starts" data-p="start">start</span> at the level <span class="pn-poss">their</span> placement check sets for each subject and <span class="pv" data-s="works" data-p="work">work</span> up at <span class="pn-poss">their</span> own pace.</p>
-      </div>
-    </div>
-
-    <div class="curr">
-      <div class="curr-col">
-        <header>
-          <h3>🔢 Math</h3>
-          <p>Number sense → fluency → fractions → bridge level</p>
-        </header>
-        <div class="level"><div class="level-num">1</div><div><b>Number Sense &amp; Add / Subtract</b><span>Place value, carrying &amp; borrowing</span></div></div>
-        <div class="level"><div class="level-num">2</div><div><b>Multiplication</b><span>Times tables and beyond</span></div></div>
-        <div class="level"><div class="level-num">3</div><div><b>Division</b><span>Sharing fairly, division facts</span></div></div>
-        <div class="level"><div class="level-num">4</div><div><b>Multi-digit &amp; Long Division</b><span>Bigger numbers, multi-step work</span></div></div>
-        <div class="level"><div class="level-num">5</div><div><b>Fractions</b><span>Parts, equivalence, adding fractions</span></div></div>
-        <div class="level"><div class="level-num">6</div><div><b>Decimals &amp; Money</b><span>Decimal place value, real-world money</span></div></div>
-        <div class="level"><div class="level-num">7</div><div><b>Measurement &amp; Geometry</b><span>Units, area, shapes &amp; angles</span></div></div>
-        <div class="level"><div class="level-num">8</div><div><b>Bridge Level</b><span>Ready for what's next</span></div></div>
-      </div>
-
-      <div class="curr-col">
-        <header>
-          <h3>📖 Reading &amp; Writing</h3>
-          <p>Sentences → paragraphs → independent writing</p>
-        </header>
-        <div class="level"><div class="level-num">1</div><div><b>Sentences</b><span>Complete ideas, punctuation</span></div></div>
-        <div class="level"><div class="level-num">2</div><div><b>Stronger Sentences</b><span>Detail, variety, word choice</span></div></div>
-        <div class="level"><div class="level-num">3</div><div><b>Paragraphs</b><span>Topic sentences &amp; supporting details</span></div></div>
-        <div class="level"><div class="level-num">4</div><div><b>Paragraphs That Flow</b><span>Transitions &amp; organization</span></div></div>
-        <div class="level"><div class="level-num">5</div><div><b>Multi-Paragraph</b><span>Planning longer pieces</span></div></div>
-        <div class="level"><div class="level-num">6</div><div><b>Essays &amp; Dialogue</b><span>Structure, voice, conversation</span></div></div>
-        <div class="level"><div class="level-num">7</div><div><b>Independent Writer I</b><span>Writing with less scaffolding</span></div></div>
-        <div class="level"><div class="level-num">8</div><div><b>Independent Writer II</b><span>Confident, independent writing</span></div></div>
-      </div>
-    </div>
-
-    <p style="margin:14px 2px 0;font-size:14px;color:var(--muted)">Each level has 6 sets (A–F). Finishing a level in one subject doesn't hold up the other — Math and Reading move independently, at the pace each one needs.</p>
-  </section>
-
   <!-- BOTTOM CTA + NOTE -->
   <div class="cta-bar" style="margin-top:36px">
     <div>
@@ -470,6 +509,7 @@
     <strong>Questions?</strong> Reach out to Deven — he's running the tech side of this for the family.<br>
     Starting point • Live progress loads at the top • View only — no login needed
   </footer>
+  </div><!-- /panel-how -->
 
   </div><!-- /studentContent -->
 
@@ -793,7 +833,16 @@
     hint.textContent = 'Everything ' + selectedName + ' has sent in — tap an item to see the answers.';
     wrap.appendChild(hint);
     sorted.forEach(function(s){ wrap.appendChild(buildWorkItem(s)); });
-    container.appendChild(wrap);
+    // The feed lives in the Recent Work tab panel; fall back to the live
+    // container if the panel mount is ever absent.
+    var mount = document.getElementById('recentWorkMount');
+    if (mount) {
+      var emptyNote = document.getElementById('recentWorkEmpty');
+      if (emptyNote) emptyNote.hidden = true;
+      mount.appendChild(wrap);
+    } else {
+      container.appendChild(wrap);
+    }
   }
   function updatePlacementLine(data){
     if (!Array.isArray(data.submissions)) return; // older script: snapshot unchanged
@@ -930,6 +979,36 @@
     if(!data || data.ok!==true){ fallback(); return; }
     render(data);
   }).catch(function(){ if(!done){ done=true; clearTimeout(timer); fallback(); } });
+})();
+</script>
+<script>
+// Tab bar: pure view switching. All panels stay in the DOM, so live data,
+// pronoun slots, and the snapshot populate in place no matter which tab is
+// showing when the data arrives.
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabbar [role="tab"]'));
+  if (!tabs.length) return;
+  function select(tab, focus){
+    tabs.forEach(function(t){
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function(tab, i){
+    tab.addEventListener('click', function(){ select(tab, false); });
+    tab.addEventListener('keydown', function(e){
+      var j = null;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j !== null) { e.preventDefault(); select(tabs[j], true); }
+    });
+  });
 })();
 </script>
 </body>
