@@ -160,6 +160,28 @@
   .verdict.pass{background:var(--teal-soft);color:var(--teal-dark)}
   .verdict.repeat{background:var(--amber-soft);color:var(--amber)}
   .result-meta{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  /* Recent work — submissions (sent in, waiting or checked) */
+  .live-work{padding:0 16px 16px}
+  .live-work h3{margin:4px 2px 4px;font-size:16px}
+  .work-hint{margin:0 2px 10px;font-size:13px;color:var(--muted)}
+  .work-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .work-item summary{cursor:pointer;padding:12px 14px;list-style:none;min-height:44px}
+  .work-item summary::-webkit-details-marker{display:none}
+  .work-item summary::marker{content:""}
+  .work-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .work-title{font-weight:800;font-size:14.5px}
+  .work-meta{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .work-toggle{font-size:12.5px;font-weight:700;color:var(--teal);margin-top:6px}
+  .work-detail{border-top:1px solid var(--line);padding:6px 14px 12px;background:var(--surface-2)}
+  .answer-row{padding:9px 0;border-bottom:1px dashed var(--line)}
+  .answer-row:last-child{border-bottom:none}
+  .answer-q{font-weight:700;font-size:14px;margin:0 0 2px;line-height:1.45}
+  .answer-line{font-size:13.5px;color:var(--muted);margin:0;line-height:1.5}
+  .mark-ok{color:var(--teal);font-weight:800}
+  .mark-no{color:var(--rose);font-weight:800}
+  .work-detail h4{margin:12px 0 4px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--teal)}
+  .writing-text{white-space:pre-wrap;font-size:14.5px;margin:0;line-height:1.55;overflow-wrap:break-word}
+  .photo-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--teal);text-decoration:underline}
   .live-empty,.live-loading,.live-fallback-note{margin:16px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px;color:var(--muted);line-height:1.55}
   .live-fallback-note{background:var(--amber-soft);color:var(--ink)}
   @media(max-width:720px){.live-subjects{grid-template-columns:1fr}}
@@ -261,7 +283,7 @@
     </div>
 
     <div style="padding:14px 22px 0;font-size:14.5px;color:var(--muted)">
-      <strong style="color:var(--ink)">Placement check:</strong> Not done yet. She'll start with a short placement check so the first sets land at the right level — easy enough to build confidence, hard enough to grow.
+      <strong style="color:var(--ink)">Placement check:</strong> <span id="placementLine">Not done yet. She'll start with a short placement check so the first sets land at the right level — easy enough to build confidence, hard enough to grow.</span>
     </div>
 
     <div class="next-up">
@@ -482,6 +504,198 @@
     if (!selectedId) { showLocked(); return; }
     showLoadError();
   }
+  // ---- Submissions (Apps Script v5.2+) ----
+  // The progress response MAY include a "submissions" array. When it doesn't
+  // (older script still deployed), everything below is a no-op and the page
+  // behaves exactly as before. SECURITY: every submission-derived string is
+  // inserted with textContent only — never as HTML — because children can
+  // type markup into answer/writing boxes and it must stay inert text.
+  function subField(item, names){
+    if(!item) return '';
+    for (var i = 0; i < names.length; i++){
+      var v = item[names[i]];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+    return '';
+  }
+  function subBelongs(item){
+    var v = item && item.student != null ? String(item.student).trim() : '';
+    return v !== '' && v === selectedId;
+  }
+  function subIsPlacement(item){
+    var t = String(subField(item, ['type','kind','category']) || '').toUpperCase();
+    if (t.indexOf('PLACEMENT') > -1) return true;
+    var title = String(subField(item, ['title','skill','lesson','name']) || '').toLowerCase();
+    return title.indexOf('placement') > -1;
+  }
+  function subIsVerified(item){
+    return String(item && item.status != null ? item.status : '').trim().toUpperCase() === 'VERIFIED';
+  }
+  function fmtDateText(v){
+    if(!v) return '';
+    var d = new Date(v);
+    if(isNaN(d.getTime())) return String(v);
+    try{ return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){ return d.toDateString(); }
+  }
+  function fmtScoreText(v){
+    if(v === '' || v == null) return '';
+    var s = String(v).trim();
+    if(!s) return '';
+    return (s.indexOf('%') > -1 || s.indexOf('/') > -1) ? s : s + '%';
+  }
+  function normAns(v){ return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g,' '); }
+  function answerState(a){
+    // Returns {given, correct, ok} with ok true/false/null (null = unknown).
+    var given = subField(a, ['given','answered','student_answer','response','your_answer']);
+    if (!given && typeof a.answer === 'string') given = a.answer;
+    var correct = subField(a, ['correct_answer','expected','answer_key','key']);
+    if (!correct && typeof a.correct === 'string') correct = a.correct;
+    var ok = null;
+    if (typeof a.ok === 'boolean') ok = a.ok;
+    else if (typeof a.is_correct === 'boolean') ok = a.is_correct;
+    else if (typeof a.correct === 'boolean') ok = a.correct;
+    else if (given !== '' && correct !== '') ok = normAns(given) === normAns(correct);
+    return { given: String(given), correct: String(correct), ok: ok };
+  }
+  function buildWorkItem(s){
+    var details = document.createElement('details');
+    details.className = 'work-item';
+    var summary = document.createElement('summary');
+    var top = document.createElement('div');
+    top.className = 'work-top';
+    var titleEl = document.createElement('span');
+    titleEl.className = 'work-title';
+    titleEl.textContent = subIsPlacement(s) ? 'Placement Check' : (String(subField(s, ['title','skill','lesson','name']) || '') || String(subField(s, ['code']) || '') || 'Lesson');
+    var chip = document.createElement('span');
+    if (subIsVerified(s)) { chip.className = 'verdict pass'; chip.textContent = 'Checked ✓'; }
+    else { chip.className = 'verdict repeat'; chip.textContent = 'Waiting for checking'; }
+    top.appendChild(titleEl);
+    top.appendChild(chip);
+    summary.appendChild(top);
+    var meta = document.createElement('div');
+    meta.className = 'work-meta';
+    var metaParts = [];
+    var when = fmtDateText(subField(s, ['date','submitted_at','timestamp','time','created_at']));
+    if (when) metaParts.push(when);
+    var score = fmtScoreText(subField(s, ['score','score_percent','percent']));
+    if (score) metaParts.push('Score: ' + score);
+    var code = String(subField(s, ['code']) || '');
+    if (code) metaParts.push('Code: ' + code);
+    meta.textContent = metaParts.join(' · ');
+    summary.appendChild(meta);
+    var toggle = document.createElement('div');
+    toggle.className = 'work-toggle';
+    toggle.textContent = 'Tap to see the answers ▾';
+    summary.appendChild(toggle);
+    details.appendChild(summary);
+
+    var detail = document.createElement('div');
+    detail.className = 'work-detail';
+    var answers = Array.isArray(s.answers) ? s.answers : [];
+    answers.forEach(function(a){
+      if (!a || typeof a !== 'object') return;
+      var row = document.createElement('div');
+      row.className = 'answer-row';
+      var q = document.createElement('p');
+      q.className = 'answer-q';
+      q.textContent = String(subField(a, ['question','q','prompt','text']) || '');
+      row.appendChild(q);
+      var st = answerState(a);
+      var line = document.createElement('p');
+      line.className = 'answer-line';
+      line.textContent = 'Answered: ' + (st.given || '—');
+      row.appendChild(line);
+      var line2 = document.createElement('p');
+      line2.className = 'answer-line';
+      line2.textContent = 'Correct: ' + (st.correct || '—');
+      if (st.ok !== null) {
+        var m = document.createElement('span');
+        m.className = st.ok ? 'mark-ok' : 'mark-no';
+        m.textContent = st.ok ? ' ✓' : ' ✗';
+        line2.appendChild(m);
+      }
+      row.appendChild(line2);
+      detail.appendChild(row);
+    });
+    var writing = String(s.writing_text == null ? '' : s.writing_text).trim();
+    if (writing) {
+      var wh = document.createElement('h4');
+      wh.textContent = 'Writing';
+      detail.appendChild(wh);
+      var wp = document.createElement('p');
+      wp.className = 'writing-text';
+      wp.textContent = String(s.writing_text);
+      detail.appendChild(wp);
+    }
+    var photo = String(s.photo_name == null ? '' : s.photo_name).trim();
+    if (photo) {
+      if (/^https?:\/\//i.test(photo)) {
+        var link = document.createElement('a');
+        link.className = 'photo-link';
+        link.href = photo;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'See the work photo';
+        detail.appendChild(link);
+      } else {
+        var pl = document.createElement('p');
+        pl.className = 'answer-line';
+        pl.textContent = 'Work photo: ' + photo;
+        detail.appendChild(pl);
+      }
+    }
+    if (!detail.childNodes.length) {
+      var none = document.createElement('p');
+      none.className = 'answer-line';
+      none.textContent = 'No answer details recorded for this submission.';
+      detail.appendChild(none);
+    }
+    details.appendChild(detail);
+    return details;
+  }
+  function renderRecentWork(data){
+    if (!Array.isArray(data.submissions)) return; // older script: unchanged behavior
+    var mine = data.submissions.filter(subBelongs);
+    if (!mine.length) return;
+    var anyDate = mine.some(function(s){ return !isNaN(new Date(subField(s, ['date','submitted_at','timestamp','time','created_at'])).getTime()); });
+    var sorted = mine.slice();
+    if (anyDate) {
+      sorted.sort(function(a, b){
+        var da = new Date(subField(a, ['date','submitted_at','timestamp','time','created_at'])).getTime();
+        var db = new Date(subField(b, ['date','submitted_at','timestamp','time','created_at'])).getTime();
+        if (isNaN(da) && isNaN(db)) return 0;
+        if (isNaN(da)) return 1;
+        if (isNaN(db)) return -1;
+        return db - da;
+      });
+    } else {
+      sorted.reverse(); // tracker order is oldest first
+    }
+    sorted = sorted.slice(0, 10);
+    var wrap = document.createElement('div');
+    wrap.className = 'live-work';
+    var h = document.createElement('h3');
+    h.textContent = 'Recent work';
+    wrap.appendChild(h);
+    var hint = document.createElement('p');
+    hint.className = 'work-hint';
+    hint.textContent = 'Everything ' + selectedName + ' has sent in — tap an item to see the answers.';
+    wrap.appendChild(hint);
+    sorted.forEach(function(s){ wrap.appendChild(buildWorkItem(s)); });
+    container.appendChild(wrap);
+  }
+  function updatePlacementLine(data){
+    if (!Array.isArray(data.submissions)) return; // older script: snapshot unchanged
+    var el = document.getElementById('placementLine');
+    if (!el) return;
+    var placements = data.submissions.filter(function(s){ return subBelongs(s) && subIsPlacement(s); });
+    if (!placements.length) return;
+    var anyVerified = placements.some(subIsVerified);
+    el.textContent = anyVerified
+      ? 'done — her starting levels have been set from it.'
+      : 'sent — waiting for checking. Her starting levels will be set once it\u2019s checked.';
+  }
+
   function render(data){
     // Validate the personal link against the registry. No match (or an empty
     // registry) -> locked notice; no student's data is shown.
@@ -536,6 +750,10 @@
     html += '</div>';
     container.innerHTML = html;
     if(badge){ badge.innerHTML = '<i></i> Live'; }
+    // Submissions feed (v5.2+): Recent work + placement status. No-ops when
+    // the response has no "submissions" field (older script).
+    renderRecentWork(data);
+    updatePlacementLine(data);
   }
   // Missing personal link: locked immediately, without fetching any data.
   if (!selectedId) { showLocked(); return; }
