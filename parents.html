@@ -627,21 +627,53 @@
       wp.textContent = String(s.writing_text);
       detail.appendChild(wp);
     }
-    var photo = String(s.photo_name == null ? '' : s.photo_name).trim();
-    if (photo) {
-      if (/^https?:\/\//i.test(photo)) {
-        var link = document.createElement('a');
-        link.className = 'photo-link';
-        link.href = photo;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = 'See the work photo';
-        detail.appendChild(link);
-      } else {
-        var pl = document.createElement('p');
-        pl.className = 'answer-line';
-        pl.textContent = 'Work photo: ' + photo;
-        detail.appendChild(pl);
+    var photos = Array.isArray(s.photos) ? s.photos : null;
+    var photoUrls = [];
+    if (photos) {
+      photos.forEach(function(p){
+        var u = String(p == null ? '' : p).trim();
+        if (u) photoUrls.push(u);
+      });
+    }
+    if (photoUrls.length) {
+      var singlePhoto = photoUrls.length === 1;
+      var linkNum = 0;
+      photoUrls.forEach(function(u){
+        if (/^https?:\/\//i.test(u)) {
+          linkNum++;
+          var link = document.createElement('a');
+          link.className = 'photo-link';
+          link.href = u;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = singlePhoto ? 'See the work photo' : 'See the work photo ' + linkNum;
+          var row = document.createElement('div');
+          row.appendChild(link);
+          detail.appendChild(row);
+        } else {
+          var pl = document.createElement('p');
+          pl.className = 'answer-line';
+          pl.textContent = 'Work photo: ' + u;
+          detail.appendChild(pl);
+        }
+      });
+    } else {
+      var photo = String(s.photo_name == null ? '' : s.photo_name).trim();
+      if (photo) {
+        if (/^https?:\/\//i.test(photo)) {
+          var link = document.createElement('a');
+          link.className = 'photo-link';
+          link.href = photo;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = 'See the work photo';
+          detail.appendChild(link);
+        } else {
+          var pl = document.createElement('p');
+          pl.className = 'answer-line';
+          pl.textContent = 'Work photo: ' + photo;
+          detail.appendChild(pl);
+        }
       }
     }
     if (!detail.childNodes.length) {

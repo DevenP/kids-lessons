@@ -121,8 +121,15 @@
   .workbox{border:2px dashed var(--teal);border-radius:14px;padding:16px;margin-top:16px;background:var(--teal-soft)}
   .workbox h4{margin:0 0 4px;font-family:"Baloo 2",sans-serif;font-size:1.05rem}
   .workbox p{margin:0 0 12px;font-weight:600;font-size:.92rem}
-  .workbox img{max-width:100%;border-radius:12px;display:none;margin-bottom:12px;border:1.5px solid var(--line)}
-  .workbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .workbox img{max-width:100%}
+  .photothumbs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .photothumbs:empty{margin-bottom:0}
+  .photothumb{position:relative;flex:1 1 120px;max-width:170px}
+  .photothumb img{width:100%;border-radius:10px;display:block;border:1.5px solid var(--line)}
+  .thumb-remove{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:34px;padding:0;border:none;border-radius:50%;background:rgba(20,25,30,.72);color:#fff;font-size:1.15rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center}
+  .thumb-remove:active{transform:scale(.94)}
+  .photofull{font-weight:800;font-size:.92rem;color:var(--ink-soft);align-self:center}
+  .workbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   /* Submit + result */
   .submitbar{margin-top:20px;display:flex;flex-direction:column;gap:10px}
   .btn-submit{background:var(--teal);color:#fff;font-size:1.12rem;padding:15px 20px;border-radius:16px;width:100%}
@@ -644,8 +651,11 @@ function restoreCurrentDraft(){
   if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
 }
 var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false};
-var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photoDataUrl, graded} */
-var placementSession=null; /* {mcSel, photoDataUrl, photoName, code, graded, startStamp, elapsed, backendPayload, payload} */
+var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
+var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
+/* Show-your-work photos: up to this many pages per submission, in both
+   the lesson box and the placement box. */
+var MAX_PHOTOS=4;
 
 var homeView=document.getElementById("homeView");
 var lessonView=document.getElementById("lessonView");
@@ -1105,7 +1115,7 @@ function startLesson(subject,li,si){
   var questions=null,setData=null,lv;
   if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42+submittedAttemptCount("math",li,si)*10007);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
   else{lv=READ_LEVELS[li];var rawSet=lv.sets[si];setData=Object.assign({},rawSet,{qs:(rawSet.qs||[]).map(function(qq){var copy=Object.assign({},qq);if(typeof copy.q==="string")copy.q=fillNameAuto(copy.q);return copy;})});}
-  lesson={subject:subject,li:li,si:si,lv:lv,questions:questions,setData:setData,mcSel:{},elapsed:0,startStamp:Date.now(),photoDataUrl:null,photoName:null,graded:false,code:null,phase:"teach",teachStep:1,timerId:null};
+  lesson={subject:subject,li:li,si:si,lv:lv,questions:questions,setData:setData,mcSel:{},elapsed:0,startStamp:Date.now(),photos:[],graded:false,code:null,phase:"teach",teachStep:1,timerId:null};
   homeView.classList.add("hidden");lessonView.classList.remove("hidden");resultBox.className="result";resultBox.innerHTML="";
   window.scrollTo(0,0);
   /* Learn First: full teaching the first time a set is opened on this device;
@@ -1124,7 +1134,7 @@ function renderLesson(){
     for(i=0;i<lesson.questions.length;i++){q=lesson.questions[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+q.q+'</div><div class="ansrow"><input class="ansinput" id="ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Answer '+(i+1)+'" />'+(q.unit?'<span class="unit">'+esc(q.unit)+'</span>':"")+'</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
-    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
+    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }else{
     var s=lesson.setData;
     html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+'</p>';
@@ -1136,7 +1146,7 @@ function renderLesson(){
       html+='</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
     html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, '+ACTIVE_STUDENT.name+'…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
-    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s handwritten work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
+    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }
   html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
   lessonCard.innerHTML=html;
@@ -1144,8 +1154,7 @@ function renderLesson(){
   /* wire up */
   var pb=document.getElementById("photoBtn");
   if(pb)pb.addEventListener("click",function(){photoInput.value="";photoInput.click();});
-  var pr=document.getElementById("photoRemove");
-  if(pr)pr.addEventListener("click",function(){lesson.photoDataUrl=null;lesson.photoName=null;var img=document.getElementById("workPreview");img.style.display="none";img.src="";pr.classList.add("hidden");});
+  renderLessonThumbs();
   document.querySelectorAll(".opt").forEach(function(b){b.addEventListener("click",function(){
     var qi=b.getAttribute("data-q");lesson.mcSel[qi]=parseInt(b.getAttribute("data-o"),10);
     document.querySelectorAll('#opts-'+qi+' .opt').forEach(function(x){x.classList.remove("sel");});
@@ -1158,20 +1167,40 @@ function renderLesson(){
   restoreCurrentDraft();
   document.getElementById("submitBtn").addEventListener("click",submitLesson);
 }
+/* Renders the lesson's attached photos (up to MAX_PHOTOS) as a row of
+   thumbnails, each with its own remove (×) control, and hides the Add
+   Photo button once the limit is reached. */
+function renderLessonThumbs(){
+  var host=document.getElementById("workThumbs");
+  if(!host||!lesson)return;
+  host.innerHTML="";
+  (lesson.photos||[]).forEach(function(p,idx){
+    var wrap=document.createElement("div");wrap.className="photothumb";
+    var img=document.createElement("img");img.src=p.dataUrl;img.alt="Photo "+(idx+1)+" of "+ACTIVE_STUDENT.name+"\u2019s written work";
+    var rm=document.createElement("button");rm.type="button";rm.className="thumb-remove";rm.textContent="\u00d7";rm.setAttribute("aria-label","Remove photo "+(idx+1));
+    rm.addEventListener("click",function(){if(!lesson)return;lesson.photos.splice(idx,1);renderLessonThumbs();});
+    wrap.appendChild(img);wrap.appendChild(rm);host.appendChild(wrap);
+  });
+  var full=(lesson.photos||[]).length>=MAX_PHOTOS;
+  var pb=document.getElementById("photoBtn");if(pb)pb.classList.toggle("hidden",full);
+  var note=document.getElementById("photoFullNote");if(note)note.classList.toggle("hidden",!full);
+}
 photoInput.addEventListener("change",function(){
-  var f=photoInput.files&&photoInput.files[0];if(!f)return;
-  lesson.photoName=f.name||"work-photo";
+  var f=photoInput.files&&photoInput.files[0];if(!f||!lesson)return;
+  if(lesson.photos&&lesson.photos.length>=MAX_PHOTOS)return;
+  var photoName=f.name||"work-photo";
   var reader=new FileReader();
   reader.onload=function(){
     /* downscale so the submission file stays a sensible size */
     var img=new Image();
     img.onload=function(){
+      if(!lesson)return;
+      if(lesson.photos.length>=MAX_PHOTOS){renderLessonThumbs();return;}
       var max=1100,scale=Math.min(1,max/Math.max(img.width,img.height));
       var c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      lesson.photoDataUrl=c.toDataURL("image/jpeg",0.82);
-      var prev=document.getElementById("workPreview");if(prev){prev.src=lesson.photoDataUrl;prev.style.display="block";}
-      var rm=document.getElementById("photoRemove");if(rm)rm.classList.remove("hidden");
+      lesson.photos.push({dataUrl:c.toDataURL("image/jpeg",0.82),name:photoName});
+      renderLessonThumbs();
     };
     img.src=reader.result;
   };
@@ -1238,14 +1267,12 @@ function currentSkill(){
   try{var t=getTeach();if(t&&t.skill)return t.skill;}catch(e){}
   return lesson?lesson.lv.title:"";
 }
-function preparePhotosForUpload(){
-  if(!lesson||!lesson.photoDataUrl)return Promise.resolve([]);
-  var src=lesson.photoDataUrl;
+function prepareOnePhotoForUpload(src,name){
   return new Promise(function(resolve){
     function fallback(){
       var b64=String(src||"");
       if(b64.indexOf(",")>-1&&b64.substring(0,5)==="data:")b64=b64.split(",")[1];
-      resolve(b64?[{name:"work.jpg",data:b64}]:[]);
+      resolve(b64?{name:name,data:b64}:null);
     }
     try{
       var img=new Image();
@@ -1258,12 +1285,25 @@ function preparePhotosForUpload(){
           c.getContext("2d").drawImage(img,0,0,c.width,c.height);
           var url=c.toDataURL("image/jpeg",0.72);
           var b64=url.indexOf(",")>-1?url.split(",")[1]:url;
-          resolve(b64?[{name:"work.jpg",data:b64}]:[]);
+          resolve(b64?{name:name,data:b64}:null);
         }catch(e){fallback();}
       };
       img.onerror=fallback;
       img.src=src;
     }catch(e){fallback();}
+  });
+}
+function preparePhotosForUpload(){
+  if(!lesson||!lesson.photos||!lesson.photos.length)return Promise.resolve([]);
+  /* One upload entry per attached photo, each processed exactly as the
+     old single-photo path was. A single photo keeps the original
+     "work.jpg" name, so a one-photo submission is unchanged. */
+  var multi=lesson.photos.length>1;
+  var jobs=lesson.photos.map(function(p,idx){
+    return prepareOnePhotoForUpload(p.dataUrl,multi?("work-"+(idx+1)+".jpg"):"work.jpg");
+  });
+  return Promise.all(jobs).then(function(entries){
+    return entries.filter(function(e){return !!e;});
   });
 }
 function buildBackendPayload(score,total,answers,writing,photos){
@@ -1395,8 +1435,9 @@ function submitLesson(){
     answers:answers,
     writing:writing,
     writingRubric:rubric?{score:rubric.score,outOf:rubric.outOf,words:rubric.words,sentences:rubric.sentences,notes:rubric.notes.map(function(n){return (n.ok?"OK: ":"TRY: ")+n.label;})}:null,
-    showYourWorkPhoto:lesson.photoDataUrl||null,
-    showYourWorkPhotoName:lesson.photoName||null,
+    showYourWorkPhoto:(lesson.photos&&lesson.photos.length)?lesson.photos[0].dataUrl:null,
+    showYourWorkPhotoName:(lesson.photos&&lesson.photos.length)?(lesson.photos[0].name||null):null,
+    showYourWorkPhotoCount:lesson.photos?lesson.photos.length:0,
     note:"Sent to the tracker for Muse to verify. Official progress is saved only after verification. This full copy is kept only as a last-resort backup download if sending fails."
   };
   lesson.payload=payload;
@@ -1530,7 +1571,7 @@ function placementReadStart(correct){
 function startPlacement(){
   if(lesson&&lesson.timerId)clearInterval(lesson.timerId);
   lesson=null;
-  placementSession={mcSel:{},photoDataUrl:null,photoName:null,code:null,graded:false,startStamp:Date.now(),elapsed:0,backendPayload:null,payload:null,mathLevel:null,readLevel:null};
+  placementSession={mcSel:{},photos:[],code:null,graded:false,startStamp:Date.now(),elapsed:0,backendPayload:null,payload:null,mathLevel:null,readLevel:null};
   homeView.classList.add("hidden");lessonView.classList.add("hidden");placementView.classList.remove("hidden");
   placementResultBox.className="result";placementResultBox.innerHTML="";
   renderPlacement();
@@ -1551,13 +1592,12 @@ function renderPlacement(){
     html+='</div><div class="feedback" id="pr-fb-'+i+'"></div></div>';
   }
   html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, '+ACTIVE_STUDENT.name+'…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
-  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit.</p><img id="pWorkPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="pPhotoRemove" type="button">Remove photo</button></div></div>';
+  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="pWorkThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="pPhotoFullNote">Up to 4 pages</span></div></div>';
   html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
   placementCard.innerHTML=html;
   var pb=document.getElementById("pPhotoBtn");
   if(pb)pb.addEventListener("click",function(){placementPhotoInput.value="";placementPhotoInput.click();});
-  var pr=document.getElementById("pPhotoRemove");
-  if(pr)pr.addEventListener("click",function(){if(!placementSession)return;placementSession.photoDataUrl=null;placementSession.photoName=null;var img=document.getElementById("pWorkPreview");if(img){img.style.display="none";img.src="";}pr.classList.add("hidden");});
+  renderPlacementThumbs();
   document.querySelectorAll(".popt").forEach(function(b){b.addEventListener("click",function(){
     if(!placementSession)return;
     var qi=b.getAttribute("data-q");placementSession.mcSel[qi]=parseInt(b.getAttribute("data-o"),10);
@@ -1568,20 +1608,38 @@ function renderPlacement(){
   if(wb)wb.addEventListener("input",function(){var w=wb.value.trim()?wb.value.trim().split(/\s+/).length:0;var wc=document.getElementById("pWordCount");if(wc)wc.textContent=w+" word"+(w===1?"":"s");});
   document.getElementById("pSubmitBtn").addEventListener("click",submitPlacement);
 }
+/* Placement twin of renderLessonThumbs(): thumbnails with individual
+   remove controls, Add Photo hidden once MAX_PHOTOS are attached. */
+function renderPlacementThumbs(){
+  var host=document.getElementById("pWorkThumbs");
+  if(!host||!placementSession)return;
+  host.innerHTML="";
+  (placementSession.photos||[]).forEach(function(p,idx){
+    var wrap=document.createElement("div");wrap.className="photothumb";
+    var img=document.createElement("img");img.src=p.dataUrl;img.alt="Photo "+(idx+1)+" of "+ACTIVE_STUDENT.name+"\u2019s written work";
+    var rm=document.createElement("button");rm.type="button";rm.className="thumb-remove";rm.textContent="\u00d7";rm.setAttribute("aria-label","Remove photo "+(idx+1));
+    rm.addEventListener("click",function(){if(!placementSession)return;placementSession.photos.splice(idx,1);renderPlacementThumbs();});
+    wrap.appendChild(img);wrap.appendChild(rm);host.appendChild(wrap);
+  });
+  var full=(placementSession.photos||[]).length>=MAX_PHOTOS;
+  var pb=document.getElementById("pPhotoBtn");if(pb)pb.classList.toggle("hidden",full);
+  var note=document.getElementById("pPhotoFullNote");if(note)note.classList.toggle("hidden",!full);
+}
 placementPhotoInput.addEventListener("change",function(){
   var f=placementPhotoInput.files&&placementPhotoInput.files[0];if(!f||!placementSession)return;
-  placementSession.photoName=f.name||"work-photo";
+  if(placementSession.photos&&placementSession.photos.length>=MAX_PHOTOS)return;
+  var photoName=f.name||"work-photo";
   var reader=new FileReader();
   reader.onload=function(){
     var img=new Image();
     img.onload=function(){
+      if(!placementSession)return;
+      if(placementSession.photos.length>=MAX_PHOTOS){renderPlacementThumbs();return;}
       var max=1100,scale=Math.min(1,max/Math.max(img.width,img.height));
       var c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      if(!placementSession)return;
-      placementSession.photoDataUrl=c.toDataURL("image/jpeg",0.82);
-      var prev=document.getElementById("pWorkPreview");if(prev){prev.src=placementSession.photoDataUrl;prev.style.display="block";}
-      var rm=document.getElementById("pPhotoRemove");if(rm)rm.classList.remove("hidden");
+      placementSession.photos.push({dataUrl:c.toDataURL("image/jpeg",0.82),name:photoName});
+      renderPlacementThumbs();
     };
     img.src=reader.result;
   };
@@ -1591,31 +1649,15 @@ document.getElementById("placementBackBtn").addEventListener("click",function(){
   placementSession=null;placementView.classList.add("hidden");homeView.classList.remove("hidden");renderHome();window.scrollTo(0,0);
 });
 function preparePlacementPhotos(){
-  if(!placementSession||!placementSession.photoDataUrl)return Promise.resolve([]);
-  var src=placementSession.photoDataUrl;
-  return new Promise(function(resolve){
-    function fallback(){
-      var b64=String(src||"");
-      if(b64.indexOf(",")>-1&&b64.substring(0,5)==="data:")b64=b64.split(",")[1];
-      resolve(b64?[{name:"work.jpg",data:b64}]:[]);
-    }
-    try{
-      var img=new Image();
-      img.onload=function(){
-        try{
-          var max=1200,scale=Math.min(1,max/Math.max(img.width,img.height));
-          var c=document.createElement("canvas");
-          c.width=Math.max(1,Math.round(img.width*scale));
-          c.height=Math.max(1,Math.round(img.height*scale));
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-          var url=c.toDataURL("image/jpeg",0.72);
-          var b64=url.indexOf(",")>-1?url.split(",")[1]:url;
-          resolve(b64?[{name:"work.jpg",data:b64}]:[]);
-        }catch(e){fallback();}
-      };
-      img.onerror=fallback;
-      img.src=src;
-    }catch(e){fallback();}
+  if(!placementSession||!placementSession.photos||!placementSession.photos.length)return Promise.resolve([]);
+  /* Same per-photo processing as the lesson path (shared helper); a
+     single photo keeps the original "work.jpg" name. */
+  var multi=placementSession.photos.length>1;
+  var jobs=placementSession.photos.map(function(p,idx){
+    return prepareOnePhotoForUpload(p.dataUrl,multi?("work-"+(idx+1)+".jpg"):"work.jpg");
+  });
+  return Promise.all(jobs).then(function(entries){
+    return entries.filter(function(e){return !!e;});
   });
 }
 function buildPlacementBackendPayload(scorePercent,answers,writing,photos){
@@ -1712,8 +1754,9 @@ function submitPlacement(){
     mathBands:{level1:band[0],level2:band[1],level3:band[2]},
     mathStartLevel:placementSession.mathLevel,readingStartLevel:placementSession.readLevel,
     answers:answers,writing:writing,
-    showYourWorkPhoto:placementSession.photoDataUrl||null,
-    showYourWorkPhotoName:placementSession.photoName||null,
+    showYourWorkPhoto:(placementSession.photos&&placementSession.photos.length)?placementSession.photos[0].dataUrl:null,
+    showYourWorkPhotoName:(placementSession.photos&&placementSession.photos.length)?(placementSession.photos[0].name||null):null,
+    showYourWorkPhotoCount:placementSession.photos?placementSession.photos.length:0,
     note:"Sent to the tracker for Muse to verify. Official progress is saved only after verification. This full copy is kept only as a last-resort backup download if sending fails."
   };
   var sb0=document.getElementById("pSubmitBtn");if(sb0)sb0.disabled=true;
