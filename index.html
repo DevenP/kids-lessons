@@ -199,8 +199,14 @@
     <p>Lessons couldn&rsquo;t load — check your connection and refresh the page. Your saved work is safe.</p>
   </div>
 
+  <div id="linkRequired" class="note hidden" role="alert" style="margin-top:32px;text-align:center;padding:28px 22px">
+    <div style="font-size:2.2rem;line-height:1;margin-bottom:10px" aria-hidden="true">🔒</div>
+    <h3 style="font-size:1.35rem">This page needs a personal link</h3>
+    <p>Please use the full link you were given for your student. If you don&rsquo;t have it, ask the person who set up your lessons.</p>
+  </div>
+
   <!-- ============ HOME VIEW ============ -->
-  <div id="homeView">
+  <div id="homeView" class="hidden">
     <header class="tophead">
       <div class="kicker">3rd Grade · Math &amp; Reading/Writing</div>
       <h1><span data-student-poss>Siya&rsquo;s</span> Lessons</h1>
@@ -292,43 +298,49 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
 <script>
 "use strict";
 /* ================= STUDENT CONFIG + CONTENT PACK BINDING =================
-   Groundwork for more than one student, kept deliberately tiny: each student is
-   keyed by an OPAQUE id (random letters+digits — never a name, so one
-   family can't guess another student's link). The engine reads ?student=<id>
-   from the page URL and uses that entry's name, pack list, and code
-   prefix; with no param — or an unknown id — it defaults to Siya's
-   entry, so her plain link keeps working exactly as before. There is
-   no student picker or multi-student UI; this config is the only hook.
-   Submission payloads carry "student": <opaque id> so the tracker can
-   separate students once the script update lands. */
+   Each student is keyed by an OPAQUE id (random letters+digits — never a
+   name, so one family can't guess another student's link). The engine
+   reads ?student=<id> from the page URL and uses that entry's name, pack
+   list, and code prefix. There is NO default student: a missing or
+   unknown ?student= does not load any student's content — boot() shows
+   a neutral "personal link needed" notice instead (no lessons, no name,
+   no picker, no list of students). A valid ?student=<id> works exactly
+   as before. Submission payloads carry "student": <opaque id> so the
+   tracker can separate students. */
 window.STUDENT_CONFIGS={
   "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA"}
 };
-var DEFAULT_STUDENT_ID="cwvfqyo1fu17zt";
-var ACTIVE_STUDENT_ID=DEFAULT_STUDENT_ID;
+/* Kept only for the on-device legacy-storage migration in readStore():
+   Siya's pre-refactor device data lives under un-namespaced keys and is
+   adopted when HER id is the active one. This is not a fallback. */
+var LEGACY_STUDENT_ID="cwvfqyo1fu17zt";
+var ACTIVE_STUDENT_ID=null;
+var HAS_VALID_STUDENT=false;
 function resolveStudent(){
   try{
     var id=new URLSearchParams(window.location.search).get("student");
-    if(id&&window.STUDENT_CONFIGS[id]){ACTIVE_STUDENT_ID=id;return window.STUDENT_CONFIGS[id];}
-  }catch(e){/* no query string access — fall through to default */}
-  return window.STUDENT_CONFIGS[DEFAULT_STUDENT_ID];
+    if(id&&window.STUDENT_CONFIGS[id]){ACTIVE_STUDENT_ID=id;HAS_VALID_STUDENT=true;return window.STUDENT_CONFIGS[id];}
+  }catch(e){/* no query string access — treat as no valid student */}
+  ACTIVE_STUDENT_ID=null;HAS_VALID_STUDENT=false;
+  return null;
 }
 var ACTIVE_STUDENT=resolveStudent();
 /* Per-student on-device storage: every store below is namespaced by the
    active student's opaque id ("<base>-<studentId>"), so two students sharing one
    device never mix learned flags, placement estimates, or drafts.
-   Migration: for the DEFAULT student only, if the namespaced key is empty
-   but the legacy un-namespaced key exists (her pre-refactor device
-   data), the legacy value is adopted — copied to the namespaced key
-   and used — so her current device state survives untouched. Other
-   students never read the legacy keys. */
-function namespacedKey(base){return base+"-"+ACTIVE_STUDENT_ID;}
+   Migration: for Siya's id only (LEGACY_STUDENT_ID), if the namespaced key
+   is empty but the legacy un-namespaced key exists (her pre-refactor
+   device data), the legacy value is adopted — copied to the namespaced
+   key and used — so her current device state survives untouched. Other
+   students never read the legacy keys. With no valid student, stores
+   read as empty and writes are no-ops. */
+function namespacedKey(base){return base+"-"+(ACTIVE_STUDENT_ID||"none");}
 function readStore(base){
   try{
-    if(!window.localStorage)return null;
+    if(!HAS_VALID_STUDENT||!window.localStorage)return null;
     var raw=window.localStorage.getItem(namespacedKey(base));
     if(raw!==null&&raw!==undefined)return raw;
-    if(ACTIVE_STUDENT_ID===DEFAULT_STUDENT_ID){
+    if(ACTIVE_STUDENT_ID===LEGACY_STUDENT_ID){
       var legacy=window.localStorage.getItem(base);
       if(legacy!==null&&legacy!==undefined){
         try{window.localStorage.setItem(namespacedKey(base),legacy);}catch(e){}
@@ -340,6 +352,7 @@ function readStore(base){
 }
 function writeStore(base,val){
   try{
+    if(!HAS_VALID_STUDENT)return;
     if(window.localStorage)window.localStorage.setItem(namespacedKey(base),val);
   }catch(e){/* storage blocked/unavailable — in-memory state still works */}
 }
@@ -372,6 +385,7 @@ function applyStudentName(){
   /* Every visible mention of the student's name comes from the active
      config entry — static spots carry data-student-* markers, and engine
      messages build the name in from ACTIVE_STUDENT.name directly. */
+  if(!ACTIVE_STUDENT)return;
   document.title="Lessons for "+ACTIVE_STUDENT.name;
   document.querySelectorAll("[data-student-name]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name;});
   document.querySelectorAll("[data-student-poss]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name+"\u2019s";});
@@ -381,8 +395,22 @@ function showPackError(){
   var el=document.getElementById("packError");
   if(el)el.classList.remove("hidden");
 }
+function showLinkRequired(){
+  /* No valid ?student= — show only the neutral notice. No lessons, no
+     name, no placement card, no picker, no student list. Title stays
+     the generic page title. */
+  ["homeView","lessonView","placementView","packError"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.classList.add("hidden");
+  });
+  var notice=document.getElementById("linkRequired");
+  if(notice)notice.classList.remove("hidden");
+}
 function boot(){
+  if(!HAS_VALID_STUDENT||!ACTIVE_STUDENT){showLinkRequired();return;}
   applyStudentName();
+  var hv=document.getElementById("homeView");
+  if(hv)hv.classList.remove("hidden");
   if(bindPacks()){renderHome();return;}
   /* Fallback layout: packs/ next to index.html (the GitHub Pages repo). */
   loadPackScript("packs/g3-math.js").catch(function(){})
