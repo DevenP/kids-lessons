@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="Daily math and reading &amp; writing lessons — Kumon-style practice, one little lesson at a time." />
-<meta property="og:title" content="Kids Lessons" />
+<meta property="og:title" content="Children's Lessons" />
 <meta property="og:description" content="Daily math and reading &amp; writing lessons — Kumon-style practice, one little lesson at a time." />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://devenp.github.io/kids-lessons/og-kids.png" />
 <meta property="og:url" content="https://devenp.github.io/kids-lessons/" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
-<title>Kids Lessons</title>
+<title>Children's Lessons</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -203,8 +203,8 @@
   <div id="homeView">
     <header class="tophead">
       <div class="kicker">3rd Grade · Math &amp; Reading/Writing</div>
-      <h1><span data-kid-poss>Siya&rsquo;s</span> Lessons</h1>
-      <p>One little lesson at a time — just like Kumon. Hi, <span data-kid-name>Siya</span>!</p>
+      <h1><span data-student-poss>Siya&rsquo;s</span> Lessons</h1>
+      <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Siya</span>!</p>
       <div class="starsbar">
         <span class="statchip">⭐ Stars this visit: <b id="starCount">0</b></span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / 64</span>
@@ -230,11 +230,11 @@
 
     <section class="note">
       <h3>📬 How submitting works</h3>
-      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-kid-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
+      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) straight to the tracker — with a short code like <b data-student-code>SIYA-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
       <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. If you close this page, today&rsquo;s stars on this screen reset; that&rsquo;s okay, your submitted work is already in the tracker. This device also remembers which skills you&rsquo;ve already learned, so next time you&rsquo;ll get a quick review instead of the full lesson again — that&rsquo;s just to save you time, not your official progress record.</p>
     </section>
 
-    <footer><span data-kid-poss>Siya&rsquo;s</span> Lessons · Made for <span data-kid-name>Siya</span>, age 9 · 3rd grade</footer>
+    <footer><span data-student-poss>Siya&rsquo;s</span> Lessons · Made for <span data-student-name>Siya</span>, age 9 · 3rd grade</footer>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -286,49 +286,49 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
      the GitHub Pages deployment; if the assets copies ever fail, the
      engine boot code retries from packs/ before giving up with a
      friendly error. To add a grade: add a pack file, load it here,
-     and list it in the kid config. -->
+     and list it in the student config. -->
 <script src="packs/g3-math.js"></script>
 <script src="packs/g3-reading.js"></script>
 <script>
 "use strict";
-/* ================= KID CONFIG + CONTENT PACK BINDING =================
-   Groundwork for more than one kid, kept deliberately tiny: each kid is
+/* ================= STUDENT CONFIG + CONTENT PACK BINDING =================
+   Groundwork for more than one student, kept deliberately tiny: each student is
    keyed by an OPAQUE id (random letters+digits — never a name, so one
-   family can't guess another kid's link). The engine reads ?kid=<id>
+   family can't guess another student's link). The engine reads ?student=<id>
    from the page URL and uses that entry's name, pack list, and code
    prefix; with no param — or an unknown id — it defaults to Siya's
    entry, so her plain link keeps working exactly as before. There is
-   no kid picker or multi-kid UI; this config is the only hook.
+   no student picker or multi-student UI; this config is the only hook.
    Submission payloads carry "student": <opaque id> so the tracker can
-   separate kids once the script update lands. */
-window.KID_CONFIGS={
+   separate students once the script update lands. */
+window.STUDENT_CONFIGS={
   "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA"}
 };
-var DEFAULT_KID_ID="cwvfqyo1fu17zt";
-var ACTIVE_KID_ID=DEFAULT_KID_ID;
-function resolveKid(){
+var DEFAULT_STUDENT_ID="cwvfqyo1fu17zt";
+var ACTIVE_STUDENT_ID=DEFAULT_STUDENT_ID;
+function resolveStudent(){
   try{
-    var id=new URLSearchParams(window.location.search).get("kid");
-    if(id&&window.KID_CONFIGS[id]){ACTIVE_KID_ID=id;return window.KID_CONFIGS[id];}
+    var id=new URLSearchParams(window.location.search).get("student");
+    if(id&&window.STUDENT_CONFIGS[id]){ACTIVE_STUDENT_ID=id;return window.STUDENT_CONFIGS[id];}
   }catch(e){/* no query string access — fall through to default */}
-  return window.KID_CONFIGS[DEFAULT_KID_ID];
+  return window.STUDENT_CONFIGS[DEFAULT_STUDENT_ID];
 }
-var ACTIVE_KID=resolveKid();
-/* Per-kid on-device storage: every store below is namespaced by the
-   active kid's opaque id ("<base>-<kidId>"), so two kids sharing one
+var ACTIVE_STUDENT=resolveStudent();
+/* Per-student on-device storage: every store below is namespaced by the
+   active student's opaque id ("<base>-<studentId>"), so two students sharing one
    device never mix learned flags, placement estimates, or drafts.
-   Migration: for the DEFAULT kid only, if the namespaced key is empty
+   Migration: for the DEFAULT student only, if the namespaced key is empty
    but the legacy un-namespaced key exists (her pre-refactor device
    data), the legacy value is adopted — copied to the namespaced key
    and used — so her current device state survives untouched. Other
-   kids never read the legacy keys. */
-function namespacedKey(base){return base+"-"+ACTIVE_KID_ID;}
+   students never read the legacy keys. */
+function namespacedKey(base){return base+"-"+ACTIVE_STUDENT_ID;}
 function readStore(base){
   try{
     if(!window.localStorage)return null;
     var raw=window.localStorage.getItem(namespacedKey(base));
     if(raw!==null&&raw!==undefined)return raw;
-    if(ACTIVE_KID_ID===DEFAULT_KID_ID){
+    if(ACTIVE_STUDENT_ID===DEFAULT_STUDENT_ID){
       var legacy=window.localStorage.getItem(base);
       if(legacy!==null&&legacy!==undefined){
         try{window.localStorage.setItem(namespacedKey(base),legacy);}catch(e){}
@@ -368,21 +368,21 @@ function loadPackScript(src){
     document.head.appendChild(s);
   });
 }
-function applyKidName(){
-  /* Every visible mention of the kid's name comes from the active
-     config entry — static spots carry data-kid-* markers, and engine
-     messages build the name in from ACTIVE_KID.name directly. */
-  document.title="Lessons for "+ACTIVE_KID.name;
-  document.querySelectorAll("[data-kid-name]").forEach(function(el){el.textContent=ACTIVE_KID.name;});
-  document.querySelectorAll("[data-kid-poss]").forEach(function(el){el.textContent=ACTIVE_KID.name+"\u2019s";});
-  document.querySelectorAll("[data-kid-code]").forEach(function(el){el.textContent=ACTIVE_KID.codePrefix+"-HXJ5";});
+function applyStudentName(){
+  /* Every visible mention of the student's name comes from the active
+     config entry — static spots carry data-student-* markers, and engine
+     messages build the name in from ACTIVE_STUDENT.name directly. */
+  document.title="Lessons for "+ACTIVE_STUDENT.name;
+  document.querySelectorAll("[data-student-name]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name;});
+  document.querySelectorAll("[data-student-poss]").forEach(function(el){el.textContent=ACTIVE_STUDENT.name+"\u2019s";});
+  document.querySelectorAll("[data-student-code]").forEach(function(el){el.textContent=ACTIVE_STUDENT.codePrefix+"-HXJ5";});
 }
 function showPackError(){
   var el=document.getElementById("packError");
   if(el)el.classList.remove("hidden");
 }
 function boot(){
-  applyKidName();
+  applyStudentName();
   if(bindPacks()){renderHome();return;}
   /* Fallback layout: packs/ next to index.html (the GitHub Pages repo). */
   loadPackScript("packs/g3-math.js").catch(function(){})
@@ -652,7 +652,7 @@ function renderTeach(){
     html+='<div class="teachnav"><button class="btn btn-ghost" id="teachBack" type="button">← Back to Learn</button><button class="btn btn-teal" id="teachNext" type="button">Next: Try together →</button></div>';
   }else{
     var g=t.guided;
-    html+='<h3 style="margin-bottom:8px">Step 3 · Try together</h3><p>This one is just for practice — <b>it is not timed and does not count toward your score</b>. Give it a go, '+ACTIVE_KID.name+'!</p>';
+    html+='<h3 style="margin-bottom:8px">Step 3 · Try together</h3><p>This one is just for practice — <b>it is not timed and does not count toward your score</b>. Give it a go, '+ACTIVE_STUDENT.name+'!</p>';
     html+='<div class="visual"><div class="expprob">'+g.q+"</div>";
     if(g.type==="num"){
       html+='<div class="ansrow"><input class="ansinput" id="gAns" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Practice answer" />'+(g.unit?'<span class="unit">'+esc(g.unit)+"</span>":"")+"</div>";
@@ -692,7 +692,7 @@ function wireGuided(t){
     lesson.guidedTries++;
     if(ok){
       fb.className="feedback show ok";
-      fb.textContent="⭐ Exactly right — you have got it, "+ACTIVE_KID.name+"!"+(g.type==="mc"&&g.why?" "+g.why:"")+" Now you are ready for the real set.";
+      fb.textContent="⭐ Exactly right — you have got it, "+ACTIVE_STUDENT.name+"!"+(g.type==="mc"&&g.why?" "+g.why:"")+" Now you are ready for the real set.";
       document.getElementById("gStartBtn").classList.remove("hidden");
     }else if(lesson.guidedTries>=2){
       fb.className="feedback show ok";
@@ -736,12 +736,12 @@ function startLesson(subject,li,si){
 function renderLesson(){
   var html="",i,q;
   if(lesson.subject==="math"){
-    html+='<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.sub)+' · 10 problems. Do your best, '+ACTIVE_KID.name+' — you can use paper to work them out!</p>';
+    html+='<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.sub)+' · 10 problems. Do your best, '+ACTIVE_STUDENT.name+' — you can use paper to work them out!</p>';
     html+='<div class="recap hidden" id="draftNote">Picked up where you left off ✓ — your earlier answers are back below. You can change any of them!</div>';
     for(i=0;i<lesson.questions.length;i++){q=lesson.questions[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+q.q+'</div><div class="ansrow"><input class="ansinput" id="ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Answer '+(i+1)+'" />'+(q.unit?'<span class="unit">'+esc(q.unit)+'</span>':"")+'</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
-    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_KID.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
+    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
   }else{
     var s=lesson.setData;
     html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+'</p>';
@@ -752,8 +752,8 @@ function renderLesson(){
       for(var o=0;o<q.opts.length;o++){html+='<button type="button" class="opt" data-q="'+i+'" data-o="'+o+'"><span class="dot"></span><span>'+esc(q.opts[o])+'</span></button>';}
       html+='</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
-    html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, '+ACTIVE_KID.name+'…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
-    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_KID.name+'&rsquo;s handwritten work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
+    html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, '+ACTIVE_STUDENT.name+'…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
+    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit.</p><img id="workPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s handwritten work" /><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="photoRemove" type="button">Remove photo</button></div></div>';
   }
   html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
   lessonCard.innerHTML=html;
@@ -832,7 +832,7 @@ function rubricFor(text){
 function makeCode(){
   var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",out="",seed=Date.now()^Math.floor(Math.random()*1e9);
   for(var i=0;i<4;i++){seed=(seed*1103515245+12345)&0x7fffffff;out+=chars[seed%chars.length];}
-  return ACTIVE_KID.codePrefix+"-"+out;
+  return ACTIVE_STUDENT.codePrefix+"-"+out;
 }
 
 /* ================= Submit =================
@@ -887,7 +887,8 @@ function buildBackendPayload(score,total,answers,writing,photos){
   var subj=lesson.subject==="math"?"math":"reading";
   return {
     token:APPS_SCRIPT_TOKEN,
-    student:ACTIVE_KID_ID,
+    student:ACTIVE_STUDENT_ID,
+    student_name:ACTIVE_STUDENT.name,
     code:lesson.code,
     date:localDateStr(),
     lesson_id:subj+"-L"+(lesson.li+1)+"-"+SET_NAMES[lesson.si],
@@ -996,7 +997,7 @@ function submitLesson(){
 
   var payload={
     type:"siya-lesson-submission",version:1,code:lesson.code,
-    student:ACTIVE_KID.name,grade:"3rd grade",age:9,
+    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,grade:"3rd grade",age:9,
     subject:lesson.subject==="math"?"Math":"Reading & Writing",
     level:lesson.li+1,set:SET_NAMES[lesson.si],
     lessonTitle:lesson.subject==="math"?lesson.lv.title:lesson.setData.name,
@@ -1015,7 +1016,7 @@ function submitLesson(){
   var sb0=document.getElementById("submitBtn");if(sb0)sb0.disabled=true;
 
   var starStr="⭐".repeat(stars)||"—";
-  var headline=(stars===3?"Amazing work, "+ACTIVE_KID.name+"! 🎉":stars===2?"Great job, "+ACTIVE_KID.name+"! 🎉":stars===1?"Good effort, "+ACTIVE_KID.name+"! 💪":"You finished, "+ACTIVE_KID.name+"! 💪");
+  var headline=(stars===3?"Amazing work, "+ACTIVE_STUDENT.name+"! 🎉":stars===2?"Great job, "+ACTIVE_STUDENT.name+"! 🎉":stars===1?"Good effort, "+ACTIVE_STUDENT.name+"! 💪":"You finished, "+ACTIVE_STUDENT.name+"! 💪");
   var scoreLine='Score: '+score+" / "+total+" · "+starStr+' · Time: '+fmtTime(lesson.elapsed);
 
   function wireCopyAndBack(){
@@ -1131,7 +1132,7 @@ function startPlacement(){
 }
 function renderPlacement(){
   var html="",i,q;
-  html+='<span class="lvl-tag">🌟 Placement Check</span><h2 style="margin-top:8px">Show what you know, '+ACTIVE_KID.name+'!</h2><p class="sub">Just do your best — this is not a test and there are no grades here. Your answers just help pick the perfect starting spot for your lessons. Take your time, and you can use paper to work things out.</p>';
+  html+='<span class="lvl-tag">🌟 Placement Check</span><h2 style="margin-top:8px">Show what you know, '+ACTIVE_STUDENT.name+'!</h2><p class="sub">Just do your best — this is not a test and there are no grades here. Your answers just help pick the perfect starting spot for your lessons. Take your time, and you can use paper to work things out.</p>';
   html+='<h3 style="margin:16px 0 4px">🔢 Part 1 · Math — 12 quick questions</h3><p class="sub" style="margin:0 0 4px">They start easy and get trickier. If one feels too hard, just try your best guess and keep going!</p>';
   for(i=0;i<PLACEMENT_MATH.length;i++){q=PLACEMENT_MATH[i];
     html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+esc(q.q)+'</div><div class="ansrow"><input class="ansinput" id="p-ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Placement math answer '+(i+1)+'" /></div><div class="feedback" id="p-fb-'+i+'"></div></div>';
@@ -1143,8 +1144,8 @@ function renderPlacement(){
     for(var o=0;o<q.opts.length;o++){html+='<button type="button" class="popt" data-q="'+i+'" data-o="'+o+'"><span class="dot"></span><span>'+esc(q.opts[o])+'</span></button>';}
     html+='</div><div class="feedback" id="pr-fb-'+i+'"></div></div>';
   }
-  html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, '+ACTIVE_KID.name+'…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
-  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit.</p><img id="pWorkPreview" alt="Photo of '+ACTIVE_KID.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="pPhotoRemove" type="button">Remove photo</button></div></div>';
+  html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, '+ACTIVE_STUDENT.name+'…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
+  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit.</p><img id="pWorkPreview" alt="Photo of '+ACTIVE_STUDENT.name+'&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="pPhotoRemove" type="button">Remove photo</button></div></div>';
   html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
   placementCard.innerHTML=html;
   var pb=document.getElementById("pPhotoBtn");
@@ -1214,7 +1215,8 @@ function preparePlacementPhotos(){
 function buildPlacementBackendPayload(scorePercent,answers,writing,photos){
   return {
     token:APPS_SCRIPT_TOKEN,
-    student:ACTIVE_KID_ID,
+    student:ACTIVE_STUDENT_ID,
+    student_name:ACTIVE_STUDENT.name,
     code:placementSession.code,
     date:localDateStr(),
     lesson_id:"PLACEMENT",
@@ -1294,7 +1296,7 @@ function submitPlacement(){
   var scorePercent=Math.round(((mathCorrect+readCorrect)/totalObjective)*100);
   placementSession.payload={
     type:"siya-placement-submission",version:1,code:placementSession.code,
-    student:ACTIVE_KID.name,grade:"3rd grade",age:9,
+    student:ACTIVE_STUDENT.name,student_name:ACTIVE_STUDENT.name,grade:"3rd grade",age:9,
     subject:"placement",level:placementSession.mathLevel,set:placementSession.readLevel,
     lessonTitle:"Placement Check",levelTitle:"Placement Check",
     submittedAt:new Date().toISOString(),
@@ -1324,7 +1326,7 @@ function submitPlacement(){
   }
   function renderPlacementSending(){
     placementResultBox.className="result show";
-    placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_KID.name+"! 🎉</h3>"
+    placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_STUDENT.name+"! 🎉</h3>"
       +'<p class="score">'+spotsLine()+'</p>'
       +'<p style="font-weight:700" id="pSendStatus">Sending your placement for checking…</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
@@ -1346,7 +1348,7 @@ function submitPlacement(){
   }
   function renderPlacementError(){
     placementResultBox.className="result show";
-    placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_KID.name+"! 🎉</h3>"
+    placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_STUDENT.name+"! 🎉</h3>"
       +'<p class="score">'+spotsLine()+'</p>'
       +'<p style="font-weight:800;color:var(--bad)">Couldn&rsquo;t send — check internet and tap Retry</p>'
       +'<p style="font-weight:600">Don&rsquo;t worry — your work is still here on this page and has not been lost. Retry sends the exact same work and the same code.</p>'
