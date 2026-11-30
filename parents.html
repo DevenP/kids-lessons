@@ -988,6 +988,26 @@
 (function(){
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabbar [role="tab"]'));
   if (!tabs.length) return;
+  var bar = document.querySelector('.tabbar');
+  function scrollBarIntoPlace(){
+    if (!bar) return;
+    // Use the bar's natural document offset (offsetTop chain), not its
+    // getBoundingClientRect(): once sticky has engaged, the rect reflects
+    // the stuck position rather than where the bar sits in the document.
+    var docTop = 0;
+    var node = bar;
+    while (node) { docTop += node.offsetTop; node = node.offsetParent; }
+    var stickyTop = parseFloat(window.getComputedStyle(bar).top) || 0;
+    var targetY = Math.max(0, docTop - stickyTop);
+    // Force an instant jump even though the page sets
+    // scroll-behavior:smooth on <html> — a smooth animation from a deep
+    // scroll position would leave the reader mid-journey between panels.
+    var root = document.documentElement;
+    var prevBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, targetY);
+    root.style.scrollBehavior = prevBehavior;
+  }
   function select(tab, focus){
     tabs.forEach(function(t){
       var on = t === tab;
@@ -996,7 +1016,22 @@
       var panel = document.getElementById(t.getAttribute('aria-controls'));
       if (panel) panel.hidden = !on;
     });
-    if (focus) tab.focus();
+    // Panels differ a lot in height, so after switching the browser would
+    // otherwise keep/clamp the old scroll position and strand the reader
+    // mid-page or back at the hero. Anchor every switch to the tab bar's
+    // sticky position, with the new panel beginning immediately below it.
+    // This runs only from click/keyboard handlers below — never on load.
+    scrollBarIntoPlace();
+    if (focus) {
+      try { tab.focus({ preventScroll: true }); } catch (e) { tab.focus(); }
+      scrollBarIntoPlace();
+    }
+    // Re-assert once after the next paint: some browsers clamp the scroll
+    // position against the new (possibly much shorter) page height after
+    // the panel swap renders, which would undo the jump above.
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function(){ scrollBarIntoPlace(); });
+    }
   }
   tabs.forEach(function(tab, i){
     tab.addEventListener('click', function(){ select(tab, false); });
