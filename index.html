@@ -41,7 +41,7 @@
   body{margin:0;font-family:"Nunito",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
   button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font-family:inherit}
   button{min-height:44px;cursor:pointer}
-  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 64px}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 118px}
   h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;line-height:1.15;margin:0}
   /* Header */
   .tophead{padding:10px 2px 4px}
@@ -63,11 +63,39 @@
   .btn-ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
   .btn:active{transform:scale(.98)}
   .btn[disabled]{opacity:.55;cursor:default;transform:none}
-  /* Subject tabs */
-  .tabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
-  .tab{flex:1;min-width:110px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 8px;font-weight:800;font-size:.95rem;min-height:48px}
-  .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  @media (prefers-color-scheme: dark){.tab.on{background:var(--sun);color:#3a2703;border-color:var(--sun)}}
+  /* App tab bar — fixed to the bottom of the screen, big tap targets.
+     It lives inside #homeView, so it hides itself whenever a lesson or
+     the placement check is open (homeView is display:none then). */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:4px;background:var(--card);border-top:1.5px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px rgba(90,60,10,.10)}
+  .tabbtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border:none;border-radius:14px;padding:8px 2px;min-height:62px;color:var(--ink-soft);font-weight:800}
+  .tabbtn .tabicon{font-size:1.45rem;line-height:1}
+  .tabbtn .tablabel{font-size:.78rem;line-height:1.15;text-align:center}
+  .tabbtn.on{background:var(--teal-soft);color:var(--teal-dark)}
+  .tabbtn:active{transform:scale(.97)}
+  .panel-title{font-size:1.4rem;margin:18px 0 12px}
+  /* Collapsible level sections (Math / Reading tabs) */
+  .level-toggle{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;padding:0;text-align:left;color:var(--ink);min-height:48px}
+  .level-toggle-main{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .level-toggle-title{font-family:"Baloo 2","Nunito",sans-serif;font-weight:700;font-size:1.12rem;line-height:1.15}
+  .level-toggle-summary{font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+  .level-chev{font-size:1.05rem;color:var(--ink-soft);flex:none}
+  /* Today tab */
+  .waiting-note{background:var(--sun-soft);border:1.5px solid var(--sun);border-radius:14px;padding:10px 14px;font-weight:800;margin-top:14px}
+  .grownups{margin-top:30px}
+  .grownups-title{font-size:1.15rem}
+  .grownups .note{margin-top:10px}
+  /* My Progress tab */
+  .prog-big{font-family:"Baloo 2",sans-serif;font-size:2rem;font-weight:800;margin:2px 0 6px}
+  .prog-rows p{margin:0 0 6px;font-weight:700}
+  .prog-rows p:last-child{margin-bottom:0}
+  .map-subject{font-weight:800;margin:14px 0 4px}
+  .map-subject:first-of-type{margin-top:6px}
+  .map-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1.5px dashed var(--line)}
+  .map-lvl{font-weight:800;font-size:.85rem;color:var(--ink-soft);width:30px;flex:none}
+  .map-dots{display:flex;gap:6px;flex-wrap:wrap}
+  .mapdot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card2);display:inline-flex;align-items:center;justify-content:center;font-size:.74rem;font-weight:800;color:var(--ink-soft)}
+  .mapdot.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .mapdot.current{border-color:var(--sun);background:var(--sun-soft);color:var(--ink)}
   /* Level cards */
   .level{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
   .level-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -277,30 +305,50 @@
       </div>
     </header>
 
-    <div id="placementBanner"></div>
+    <!-- ===== Tab panel: TODAY ===== -->
+    <div id="panelToday" class="tabpanel">
+      <div id="placementBanner"></div>
+      <div id="todayCards"></div>
 
-    <section class="today">
-      <div class="kicker">★ Today&rsquo;s Lesson</div>
-      <h2 id="todayTitle">Ready when you are!</h2>
-      <p>Pick a set below, or tap Start for today&rsquo;s packet. New sets start with a short Learn First lesson, then the timed set — try to beat your best time!</p>
-      <button class="btn btn-sun" id="todayBtn">▶ Start Today&rsquo;s Lesson</button>
-    </section>
+      <div class="grownups">
+        <h2 class="grownups-title">🧑‍🤝‍🧑 For grown-ups</h2>
+        <section class="note">
+          <h3>📬 How submitting works</h3>
+          <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>CODE-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
+          <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned are all saved to your profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
+        </section>
+      </div>
+    </div>
 
-    <nav class="tabs" aria-label="Choose a subject">
-      <button class="tab on" data-tab="math">🔢 Math</button>
-      <button class="tab" data-tab="read">📖 Reading &amp; Writing</button>
-      <button class="tab" data-tab="all">🗂 All Levels</button>
-    </nav>
+    <!-- ===== Tab panel: MATH ===== -->
+    <div id="panelMath" class="tabpanel hidden">
+      <h2 class="panel-title">🔢 Math</h2>
+      <div id="mathLevels"></div>
+    </div>
 
-    <div id="levelList"></div>
+    <!-- ===== Tab panel: READING & WRITING ===== -->
+    <div id="panelRead" class="tabpanel hidden">
+      <h2 class="panel-title">📖 Reading &amp; Writing</h2>
+      <div id="readLevels"></div>
+    </div>
 
-    <section class="note">
-      <h3>📬 How submitting works</h3>
-      <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>CODE-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
-      <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned are all saved to your profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
-    </section>
+    <!-- ===== Tab panel: MY PROGRESS ===== -->
+    <div id="panelProgress" class="tabpanel hidden">
+      <h2 class="panel-title">⭐ My Progress</h2>
+      <div id="progressContent"></div>
+    </div>
 
     <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span><span data-grade-footer></span></footer>
+
+    <!-- Fixed bottom tab bar: switches the panels above. Large tap
+         targets with icon + label; state.tab remembers the active tab
+         so returning from a lesson or the placement lands back on it. -->
+    <nav class="tabbar" aria-label="Main sections">
+      <button type="button" class="tabbtn on" data-navtab="today" aria-pressed="true"><span class="tabicon" aria-hidden="true">🏠</span><span class="tablabel">Today</span></button>
+      <button type="button" class="tabbtn" data-navtab="math" aria-pressed="false"><span class="tabicon" aria-hidden="true">🔢</span><span class="tablabel">Math</span></button>
+      <button type="button" class="tabbtn" data-navtab="read" aria-pressed="false"><span class="tabicon" aria-hidden="true">📖</span><span class="tablabel">Reading &amp; Writing</span></button>
+      <button type="button" class="tabbtn" data-navtab="progress" aria-pressed="false"><span class="tabicon" aria-hidden="true">⭐</span><span class="tablabel">My Progress</span></button>
+    </nav>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -763,7 +811,7 @@ function restoreCurrentDraft(){
    placement card shows a neutral checking state), "done" once the
    tracker answered, "failed" when it could not be reached (placement
    is then treated as not confirmed — the Start card shows). */
-var state={stars:0,done:{},learned:{},tab:"math",placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
+var state={stars:0,done:{},learned:{},tab:"today",levelOpen:{},placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -773,7 +821,6 @@ var MAX_PHOTOS=4;
 var homeView=document.getElementById("homeView");
 var lessonView=document.getElementById("lessonView");
 var placementView=document.getElementById("placementView");
-var levelList=document.getElementById("levelList");
 var lessonCard=document.getElementById("lessonCard");
 var placementCard=document.getElementById("placementCard");
 var resultBox=document.getElementById("resultBox");
@@ -1220,20 +1267,81 @@ function renderHome(){
   document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
   var totalSetsEl=document.getElementById("totalSets");if(totalSetsEl)totalSetsEl.textContent=totalSetCount();
   renderPlacementBanner();
-  levelList.innerHTML="";
-  var showMath=state.tab==="math"||state.tab==="all";
-  var showRead=state.tab==="read"||state.tab==="all";
-  if(showMath)MATH_LEVELS.forEach(function(lv,li){levelList.appendChild(levelCard("math",lv,li));});
-  if(showRead)READ_LEVELS.forEach(function(lv,li){levelList.appendChild(levelCard("read",lv,li));});
-  /* Today's lesson = first unfinished set, math first */
-  var nxt=nextLesson();
-  var tt=document.getElementById("todayTitle");
-  if(nxt){tt.textContent=nxt.label;}
-  else{tt.textContent="Amazing — every set is finished! 🎉";}
-  document.getElementById("todayBtn").disabled=!nxt;
+  renderTodayCards();
+  var mathHost=document.getElementById("mathLevels");
+  if(mathHost){mathHost.innerHTML="";MATH_LEVELS.forEach(function(lv,li){mathHost.appendChild(levelSection("math",lv,li));});}
+  var readHost=document.getElementById("readLevels");
+  if(readHost){readHost.innerHTML="";READ_LEVELS.forEach(function(lv,li){readHost.appendChild(levelSection("read",lv,li));});}
+  renderProgressPanel();
+  applyActiveTab();
 }
-function levelCard(subject,lv,li){
-  var div=document.createElement("div");div.className="level";
+/* ================= Tab navigation =================
+   state.tab is the active app tab ("today" | "math" | "read" |
+   "progress"). It is plain in-memory UI state: startLesson /
+   startPlacement never change it, and every return path calls
+   renderHome(), which re-applies it — so the student always lands
+   back on the tab they came from. */
+function applyActiveTab(){
+  var panels={today:"panelToday",math:"panelMath",read:"panelRead",progress:"panelProgress"};
+  Object.keys(panels).forEach(function(k){
+    var el=document.getElementById(panels[k]);
+    if(el)el.classList.toggle("hidden",state.tab!==k);
+  });
+  document.querySelectorAll(".tabbtn").forEach(function(b){
+    var on=b.getAttribute("data-navtab")===state.tab;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function switchTab(tab){
+  state.tab=tab;
+  applyActiveTab();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".tabbtn").forEach(function(b){
+  b.addEventListener("click",function(){switchTab(b.getAttribute("data-navtab"));});
+});
+/* ================= Today tab =================
+   The placement banner above this panel is the call to action until
+   placement is confirmed; once it is, this panel shows one big card
+   per subject pointing at that subject's current target set (the
+   same computeStartTargets() the ▶ Start here markers use), plus a
+   waiting-for-checking note for work submitted this visit that the
+   tracker has not verified yet. */
+function renderTodayCards(){
+  var host=document.getElementById("todayCards");
+  if(!host)return;
+  var placementDone=!!(state.placement||state.serverPlacementDone);
+  if(!placementDone){host.innerHTML="";return;}
+  var targets=computeStartTargets();
+  var html="";
+  var pending=Object.keys(state.done).filter(function(k){return !isVerifiedMastered(k);});
+  if(pending.length){
+    html+='<div class="waiting-note">⏳ '+pending.length+(pending.length===1?" set is":" sets are")+' waiting to be checked — stars land once checking is done.</div>';
+  }
+  html+=todayCardHtml("math",targets.math);
+  html+=todayCardHtml("read",targets.read);
+  host.innerHTML=html;
+  host.querySelectorAll("[data-start-subject]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var t=targets[b.getAttribute("data-start-subject")];
+      if(t)startLesson(t.subject,t.li,t.si);
+    });
+  });
+}
+function todayCardHtml(subject,t){
+  var isMath=subject==="math";
+  var kicker=isMath?"🔢 Today&rsquo;s Math":"📖 Today&rsquo;s Reading &amp; Writing";
+  if(!t){
+    return '<section class="today"><div class="kicker">'+kicker+'</div><h2>All finished! 🎉</h2><p>Every '+(isMath?"math":"reading &amp; writing")+' set is complete. Amazing work, '+esc(ACTIVE_STUDENT.name)+'!</p></section>';
+  }
+  var sub=isMath?MATH_LEVELS[t.li].sub:READ_LEVELS[t.li].sub;
+  return '<section class="today"><div class="kicker">'+kicker+'</div><h2>'+esc(startTargetLabel(t))+'</h2><p>'+esc(sub)+' New sets start with a short Learn First lesson, then the timed set — try to beat your best time!</p><button class="btn btn-sun" type="button" data-start-subject="'+subject+'">▶ Start this lesson</button></section>';
+}
+/* The set-button grid for one level — identical markup and behavior
+   to the pre-tab level cards (Learn First label on first encounter,
+   Review on repeats, banked stars, ✓ Completed, ▶ Start here). */
+function setsHtmlFor(subject,li){
   var isMath=subject==="math";
   var setsHtml="";
   var subjectStart=computeSubjectStart(subject);
@@ -1253,24 +1361,146 @@ function levelCard(subject,lv,li){
     var vLabel=(banked&&banked>0)?"✓ "+banked+" ⭐ · Completed":"✓ Completed";
     setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel)))+'</small></button>';
   }
-  div.innerHTML='<div class="level-head"><span class="lvl-tag'+(isMath?"":" read")+'">'+(isMath?"🔢 Math":"📖 Reading")+" · Level "+(li+1)+'</span><h3>'+esc(lv.title)+'</h3></div><p class="sub">'+esc(lv.sub)+'</p><div class="sets">'+setsHtml+'</div>';
+  return setsHtml;
+}
+function levelFinishedCount(subject,li){
+  var n=0;
+  for(var si=0;si<levelSetCount(subject,li);si++)if(isSetFinished(doneKey(subject,li,si)))n++;
+  return n;
+}
+function levelBankedStars(subject,li){
+  var total=0,any=false;
+  for(var si=0;si<levelSetCount(subject,li);si++){
+    var b=bankedStarsFor(subject,li,si);
+    if(typeof b==="number"){any=true;total+=b;}
+  }
+  return any?total:null;
+}
+/* Collapsible state is in-memory only (state.levelOpen). Until the
+   student toggles a level, the subject's current level — the one
+   holding its ▶ Start here target — starts expanded and every other
+   level starts collapsed. */
+function isLevelExpanded(subject,li){
+  var key=subject+"-"+li;
+  if(state.levelOpen&&state.levelOpen[key]!==undefined)return !!state.levelOpen[key];
+  var start=computeSubjectStart(subject);
+  return !!(start&&start.li===li);
+}
+function levelSection(subject,lv,li){
+  var div=document.createElement("div");div.className="level";
+  var isMath=subject==="math";
+  var count=levelSetCount(subject,li);
+  var finished=levelFinishedCount(subject,li);
+  var complete=count>0&&finished>=count;
+  var banked=levelBankedStars(subject,li);
+  var start=computeSubjectStart(subject);
+  var summary;
+  if(complete)summary="✓ Completed — all "+count+" sets done"+(banked?" · ⭐ "+banked+" banked":"");
+  else if(finished>0)summary=finished+" of "+count+" sets done";
+  else if(start&&start.li===li)summary="▶ Your level — start here";
+  else summary="Not started yet";
+  var expanded=isLevelExpanded(subject,li);
+  var html='<button type="button" class="level-toggle" aria-expanded="'+(expanded?"true":"false")+'">'
+    +'<span class="lvl-tag'+(isMath?"":" read")+'">'+(isMath?"🔢 Math":"📖 Reading")+" · Level "+(li+1)+'</span>'
+    +'<span class="level-toggle-main"><span class="level-toggle-title">'+esc(lv.title)+'</span><span class="level-toggle-summary">'+esc(summary)+'</span></span>'
+    +'<span class="level-chev" aria-hidden="true">'+(expanded?"▾":"▸")+'</span></button>';
+  if(expanded){
+    html+='<p class="sub">'+esc(lv.sub)+'</p><div class="sets">'+setsHtmlFor(subject,li)+'</div>';
+  }
+  div.innerHTML=html;
+  var tg=div.querySelector(".level-toggle");
+  if(tg)tg.addEventListener("click",function(){
+    state.levelOpen[subject+"-"+li]=!isLevelExpanded(subject,li);
+    renderHome();
+  });
   var btns=div.querySelectorAll(".setbtn");
   btns.forEach(function(b){b.addEventListener("click",function(){startLesson(b.getAttribute("data-subject"),parseInt(b.getAttribute("data-level"),10),parseInt(b.getAttribute("data-set"),10));});});
   return div;
 }
-function nextLesson(){
-  /* Same source of truth as the "▶ Start here" marker: today's lesson
-     IS the starting target (math first, then reading). */
-  var targets=computeStartTargets();
-  var t=targets.math||targets.read;
-  if(!t)return null;
-  return {subject:t.subject,li:t.li,si:t.si,label:startTargetLabel(t)};
+/* ================= My Progress tab =================
+   Everything here derives from the same verified + session state the
+   rest of the home uses: lifetime banked stars when the tracker sent
+   them (visit-only numbers otherwise), per-subject banked stars from
+   the by_lesson map, finished-set counts, placement status, and a
+   compact map of both tracks with one dot per set. */
+function subjectBankedStars(subject){
+  if(!state.bankedByLesson)return null;
+  var prefix=subject==="math"?"math-":"reading-";
+  var total=0;
+  Object.keys(state.bankedByLesson).forEach(function(id){
+    if(id.indexOf(prefix)===0)total+=state.bankedByLesson[id];
+  });
+  return total;
 }
-document.getElementById("todayBtn").addEventListener("click",function(){var n=nextLesson();if(n)startLesson(n.subject,n.li,n.si);});
-document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){
-  document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on");});
-  t.classList.add("on");state.tab=t.getAttribute("data-tab");renderHome();
-});});
+function subjectSessionStars(subject){
+  var total=0;
+  Object.keys(state.done).forEach(function(k){
+    if(k.indexOf(subject+"-")===0)total+=(state.done[k].stars||0);
+  });
+  return total;
+}
+function subjectFinishedCount(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var n=0;
+  levels.forEach(function(lv,li){n+=levelFinishedCount(subject,li);});
+  return n;
+}
+function subjectTotalSets(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var n=0;
+  levels.forEach(function(lv,li){n+=levelSetCount(subject,li);});
+  return n;
+}
+function progressMapHtml(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var start=computeSubjectStart(subject);
+  var html='<p class="map-subject">'+(subject==="math"?"🔢 Math":"📖 Reading &amp; Writing")+'</p>';
+  levels.forEach(function(lv,li){
+    html+='<div class="map-row"><span class="map-lvl">L'+(li+1)+'</span><span class="map-dots">';
+    for(var si=0;si<levelSetCount(subject,li);si++){
+      var key=doneKey(subject,li,si);
+      var cls="mapdot";
+      var mark=SET_NAMES[si];
+      if(isSetFinished(key)){cls+=" done";mark="✓";}
+      else if(start&&start.li===li&&start.si===si)cls+=" current";
+      html+='<span class="'+cls+'" title="Level '+(li+1)+' · Set '+SET_NAMES[si]+'">'+mark+'</span>';
+    }
+    html+='</span></div>';
+  });
+  return html;
+}
+function renderProgressPanel(){
+  var host=document.getElementById("progressContent");
+  if(!host)return;
+  var hasBanked=typeof state.bankedStars==="number";
+  var lifetime=hasBanked?state.bankedStars:state.stars;
+  var mathStars=hasBanked?subjectBankedStars("math"):subjectSessionStars("math");
+  var readStars=hasBanked?subjectBankedStars("read"):subjectSessionStars("read");
+  var html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
+    +'<p class="prog-big">⭐ '+lifetime+'</p>'
+    +'<div class="prog-rows">'
+    +'<p>🔢 Math — ⭐ '+mathStars+' stars · '+subjectFinishedCount("math")+' of '+subjectTotalSets("math")+' sets completed</p>'
+    +'<p>📖 Reading &amp; Writing — ⭐ '+readStars+' stars · '+subjectFinishedCount("read")+' of '+subjectTotalSets("read")+' sets completed</p>'
+    +'</div></section>';
+  html+='<section class="level"><div class="level-head"><span class="lvl-tag read">🌟 Placement</span><h3>Placement Check</h3></div>';
+  if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
+    html+='<p class="sub" style="margin-bottom:0">Checking your profile…</p>';
+  }else if(state.placement||state.serverPlacementDone){
+    html+='<p class="sub" style="margin-bottom:0">Placement done ✓ — your starting spots are set.';
+    if(state.placement)html+='<br>Starting spots: <b>Math Level '+state.placement.mathLevel+'</b> · <b>Reading Level '+state.placement.readLevel+'</b>';
+    html+='</p>';
+  }else{
+    html+='<p class="sub">Not done yet — the Placement Check on the Today tab picks your starting spots.</p><button class="btn btn-sun" type="button" id="progressGoToday">🌟 Go to the Placement Check</button>';
+  }
+  html+='</section>';
+  html+='<section class="level"><div class="level-head"><span class="lvl-tag">🗺️ Map</span><h3>Your whole map</h3></div>'
+    +progressMapHtml("math")+progressMapHtml("read")
+    +'<p class="sub" style="margin:10px 0 0">✓ = finished · the gold dot is your next set.</p></section>';
+  host.innerHTML=html;
+  var go=document.getElementById("progressGoToday");
+  if(go)go.addEventListener("click",function(){switchTab("today");});
+}
+
 
 /* ================= TEACHING (Learn First) =================
    Step 1 Learn · Step 2 Watch · Step 3 Try Together · Step 4 Timed Set.
