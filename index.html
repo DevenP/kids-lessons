@@ -1296,7 +1296,31 @@ function applyActiveTab(){
 function switchTab(tab){
   state.tab=tab;
   applyActiveTab();
-  window.scrollTo(0,0);
+  scrollToPanelTop();
+}
+/* Tab-bar switches land at the START of the newly shown panel. The
+   four panels have very different heights, so keeping the old scroll
+   position (or clamping it against the new, shorter page) left the
+   student mid-page on the tab they just tapped. Scroll to the top of
+   the active panel's content area — the panel begins just under the
+   header — instead. This runs ONLY from switchTab (the bottom tab
+   bar, plus the My Progress "Go to the Placement Check" button that
+   routes through it): applyActiveTab() itself never scrolls, so
+   initial load and the renderHome() calls that restore the tab when
+   returning from a lesson or the placement keep their own behavior.
+   The scroll is set immediately after the panel swap and again on
+   the next frame, once the browser has laid out the new panel's
+   height, so a long→short switch can't be clamped back down. */
+function scrollToPanelTop(){
+  var panels={today:"panelToday",math:"panelMath",read:"panelRead",progress:"panelProgress"};
+  var el=document.getElementById(panels[state.tab]);
+  if(!el){window.scrollTo(0,0);return;}
+  function go(){
+    var y=el.getBoundingClientRect().top+window.pageYOffset-10;
+    window.scrollTo(0,y>0?y:0);
+  }
+  go();
+  if(window.requestAnimationFrame)window.requestAnimationFrame(go);
 }
 document.querySelectorAll(".tabbtn").forEach(function(b){
   b.addEventListener("click",function(){switchTab(b.getAttribute("data-navtab"));});
