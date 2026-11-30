@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="A parent overview of a Kumon-style math and reading program — live progress, where your child is starting, how lessons work, and what comes next." />
 <meta property="og:title" content="Parent View" />
-<meta property="og:description" content="A 3rd grade math & reading program — live progress, levels, and how it works." />
+<meta property="og:description" content="A math & reading program — live progress, levels, and how it works." />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://devenp.github.io/kids-lessons/og-parents.png" />
 <meta property="og:url" content="https://devenp.github.io/kids-lessons/parents.html" />
@@ -83,6 +83,7 @@
   .badge{background:var(--amber-soft);color:var(--amber);border:1px solid #FDE68A;padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
   @media (prefers-color-scheme: dark){ .badge{border-color:#453610} }
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);margin-top:18px;border-top:1px solid var(--line)}
+  .stats.two{grid-template-columns:1fr 1fr}
   .stat{background:var(--surface);padding:18px 18px 16px}
   .stat b{display:block;font-size:32px;line-height:1;font-weight:800;letter-spacing:-.03em}
   .stat label{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted);font-weight:600}
@@ -250,7 +251,7 @@
   <!-- VERIFYING STATE: shown briefly while a ?student= link is checked -->
   <div id="checkingState">
     <div class="checking-wrap" role="status" aria-live="polite">
-      <span class="eyebrow"><i></i> Parent View • 3rd Grade</span>
+      <span class="eyebrow"><i></i> Parent View</span>
       <div class="spinner" aria-hidden="true"></div>
       <h1 class="checking-title">Loading <em>progress…</em></h1>
       <p class="checking-sub">Just a moment — fetching the latest progress.</p>
@@ -279,7 +280,7 @@
 
   <!-- HERO -->
   <div class="hero">
-    <span class="eyebrow"><i></i> For <span class="sname">your child</span>'s parents • 3rd Grade</span>
+    <span class="eyebrow"><i></i> For <span class="sname">your child</span>'s parents</span>
     <h1><span class="sname">your child</span>'s learning,<br><em>at a glance.</em></h1>
     <p class="lede">Hi — this page is for you. <span class="sname">your child</span> is starting a Kumon-style daily practice program in <strong>Math and Reading &amp; Writing</strong>. Small steps, every day, until each skill is fast and solid — then she moves up.</p>
     <div class="hero-meta">
@@ -312,21 +313,21 @@
     </div>
   </div>
 
-  <!-- STARTING POINT SNAPSHOT -->
-  <div class="snapshot" aria-label="Starting point snapshot">
+  <!-- STARTING POINT SNAPSHOT: shown only when this student has a placement
+       submission; heading, date, and levels are filled in from the live
+       progress payload by updateSnapshot(). Hidden otherwise. -->
+  <div class="snapshot" id="snapshotSection" aria-label="Starting point snapshot" hidden>
     <div class="snapshot-head">
       <div>
-        <h2>Starting point — Nov 29, 2026</h2>
-        <p>Where <span class="sname">your child</span> began on <strong>November 29, 2026</strong>, before the first lesson. For her current status, see Live progress above.</p>
+        <h2 id="snapshotTitle">Starting point</h2>
+        <p>Where <span class="sname">your child</span> began on <strong id="snapshotDate"></strong>, with the placement check. For her current status, see Live progress above.</p>
       </div>
-      <span class="badge">Starting point • Nov 29, 2026</span>
+      <span class="badge" id="snapshotBadge">Starting point</span>
     </div>
 
-    <div class="stats">
-      <div class="stat"><b>Level 1</b><label>Starting level in both Math &amp; Reading</label></div>
-      <div class="stat"><b>0</b><label>Lessons attempted so far</label></div>
-      <div class="stat"><b>0</b><label>Sets mastered</label></div>
-      <div class="stat"><b>0</b><label>Submissions pending review</label></div>
+    <div class="stats two" id="snapshotStats">
+      <div class="stat"><b>—</b><label>Math starting level</label></div>
+      <div class="stat"><b>—</b><label>Reading &amp; Writing starting level</label></div>
     </div>
 
     <div style="padding:14px 22px 0;font-size:14.5px;color:var(--muted)">
@@ -336,13 +337,13 @@
     <div class="next-up">
       <div class="next-card">
         <small>First up • Math</small>
-        <h3>Set 1A — Place Value to 10,000</h3>
-        <p>Reading, writing, and comparing numbers to 10,000. The foundation for everything that follows.</p>
+        <h3 id="nextMathTitle">Her starting math set</h3>
+        <p>Her first math set, chosen from her placement check — she works up from here, set by set.</p>
       </div>
       <div class="next-card">
         <small>First up • Reading &amp; Writing</small>
-        <h3>“The Lost Puppy”</h3>
-        <p>A short story with questions and a writing response — sentences, details, and putting ideas in order.</p>
+        <h3 id="nextReadingTitle">Her starting reading set</h3>
+        <p>Her first reading &amp; writing set, chosen from her placement check — she works up from here, set by set.</p>
       </div>
     </div>
   </div>
@@ -412,7 +413,7 @@
       <div class="num">3</div>
       <div>
         <h2>The full path — 8 levels each</h2>
-        <p>64 sets in total. She starts at Level 1 in both subjects (marked below) and works up at her own pace.</p>
+        <p>64 sets in total. She starts at the level her placement check sets for each subject and works up at her own pace.</p>
       </div>
     </div>
 
@@ -420,16 +421,16 @@
       <div class="curr-col">
         <header>
           <h3>🔢 Math</h3>
-          <p>Number sense → fluency → fractions → 4th grade bridge</p>
+          <p>Number sense → fluency → fractions → bridge level</p>
         </header>
-        <div class="level active"><div class="level-num">1</div><div><b>Number Sense &amp; Add / Subtract</b><span>Place value, carrying &amp; borrowing</span></div><span class="here">Starts here</span></div>
+        <div class="level"><div class="level-num">1</div><div><b>Number Sense &amp; Add / Subtract</b><span>Place value, carrying &amp; borrowing</span></div></div>
         <div class="level"><div class="level-num">2</div><div><b>Multiplication</b><span>Times tables and beyond</span></div></div>
         <div class="level"><div class="level-num">3</div><div><b>Division</b><span>Sharing fairly, division facts</span></div></div>
         <div class="level"><div class="level-num">4</div><div><b>Multi-digit &amp; Long Division</b><span>Bigger numbers, multi-step work</span></div></div>
         <div class="level"><div class="level-num">5</div><div><b>Fractions</b><span>Parts, equivalence, adding fractions</span></div></div>
         <div class="level"><div class="level-num">6</div><div><b>Decimals &amp; Money</b><span>Decimal place value, real-world money</span></div></div>
         <div class="level"><div class="level-num">7</div><div><b>Measurement &amp; Geometry</b><span>Units, area, shapes &amp; angles</span></div></div>
-        <div class="level"><div class="level-num">8</div><div><b>4th Grade Bridge</b><span>Ready for what's next</span></div></div>
+        <div class="level"><div class="level-num">8</div><div><b>Bridge Level</b><span>Ready for what's next</span></div></div>
       </div>
 
       <div class="curr-col">
@@ -437,7 +438,7 @@
           <h3>📖 Reading &amp; Writing</h3>
           <p>Sentences → paragraphs → independent writing</p>
         </header>
-        <div class="level active"><div class="level-num">1</div><div><b>Sentences</b><span>Complete ideas, punctuation</span></div><span class="here">Starts here</span></div>
+        <div class="level"><div class="level-num">1</div><div><b>Sentences</b><span>Complete ideas, punctuation</span></div></div>
         <div class="level"><div class="level-num">2</div><div><b>Stronger Sentences</b><span>Detail, variety, word choice</span></div></div>
         <div class="level"><div class="level-num">3</div><div><b>Paragraphs</b><span>Topic sentences &amp; supporting details</span></div></div>
         <div class="level"><div class="level-num">4</div><div><b>Paragraphs That Flow</b><span>Transitions &amp; organization</span></div></div>
@@ -462,12 +463,12 @@
 
   <div class="note">
     <div style="font-size:22px;line-height:1">💡</div>
-    <p><strong>About live updates:</strong> The Live progress section at the top pulls her latest verified progress each time this page opens. Submissions are verified twice a day, so a lesson she just finished may not appear until the next check. The Nov 29, 2026 section is kept as her starting point for comparison.</p>
+    <p><strong>About live updates:</strong> The Live progress section at the top pulls her latest verified progress each time this page opens. Submissions are verified twice a day, so a lesson she just finished may not appear until the next check. <span id="noteStartRef" hidden>Her starting point is kept below for comparison.</span></p>
   </div>
 
   <footer>
     <strong>Questions?</strong> Reach out to Deven — he's running the tech side of this for the family.<br>
-    Starting point • November 29, 2026 • Live progress loads at the top • View only — no login needed
+    Starting point • Live progress loads at the top • View only — no login needed
   </footer>
 
   </div><!-- /studentContent -->
@@ -774,6 +775,56 @@
       ? 'done — her starting levels have been set from it.'
       : 'sent — waiting for checking. Her starting levels will be set once it\u2019s checked.';
   }
+  // Starting-point snapshot: fully data-driven for THIS student. Shown only
+  // when the submissions feed contains a placement submission for her; the
+  // date comes from that (earliest) placement, and the levels come from her
+  // Progress rows as recorded. No placement yet -> the section (and the
+  // note's reference to it) stays hidden.
+  function updateSnapshot(data, progress){
+    var section = document.getElementById('snapshotSection');
+    var noteRef = document.getElementById('noteStartRef');
+    var placements = [];
+    if (Array.isArray(data.submissions)) {
+      placements = data.submissions.filter(function(s){ return subBelongs(s) && subIsPlacement(s); });
+    }
+    if (!section || !placements.length) {
+      if (noteRef) noteRef.hidden = true;
+      return; // section keeps its hidden attribute
+    }
+    var chosen = placements[0];
+    var best = Infinity;
+    placements.forEach(function(s){
+      var t = new Date(subField(s, ['date','submitted_at','timestamp','time','created_at'])).getTime();
+      if (!isNaN(t) && t < best) { best = t; chosen = s; }
+    });
+    var dateText = fmtDateText(subField(chosen, ['date','submitted_at','timestamp','time','created_at']));
+    var titleEl = document.getElementById('snapshotTitle');
+    var dateEl = document.getElementById('snapshotDate');
+    var badgeEl = document.getElementById('snapshotBadge');
+    if (dateText) {
+      if (titleEl) titleEl.textContent = 'Starting point — ' + dateText;
+      if (dateEl) dateEl.textContent = dateText;
+      if (badgeEl) badgeEl.textContent = 'Starting point • ' + dateText;
+    }
+    var mathRow = null, readRow = null;
+    (progress || []).forEach(function(r){
+      var subj = String(r[0] || '').toLowerCase();
+      if (!mathRow && subj.indexOf('math') > -1) mathRow = r;
+      else if (!readRow && subj.indexOf('read') > -1) readRow = r;
+    });
+    var statsEl = document.getElementById('snapshotStats');
+    if (statsEl) {
+      statsEl.innerHTML =
+        '<div class="stat"><b>' + (mathRow ? 'Level ' + esc(mathRow[1] || '—') : '—') + '</b><label>Math starting level</label></div>' +
+        '<div class="stat"><b>' + (readRow ? 'Level ' + esc(readRow[1] || '—') : '—') + '</b><label>Reading &amp; Writing starting level</label></div>';
+    }
+    var nextMath = document.getElementById('nextMathTitle');
+    if (nextMath && mathRow) nextMath.textContent = 'Level ' + (mathRow[1] || '—') + ' · Set ' + (mathRow[2] || '—');
+    var nextRead = document.getElementById('nextReadingTitle');
+    if (nextRead && readRow) nextRead.textContent = 'Level ' + (readRow[1] || '—') + ' · Set ' + (readRow[2] || '—');
+    section.hidden = false;
+    if (noteRef) noteRef.hidden = false;
+  }
 
   function render(data){
     // Validate the personal link against the registry. No match (or an empty
@@ -833,6 +884,7 @@
     // the response has no "submissions" field (older script).
     renderRecentWork(data);
     updatePlacementLine(data);
+    updateSnapshot(data, progress);
   }
   // Missing personal link: locked immediately, without fetching any data.
   if (!selectedId) { showLocked(); return; }
