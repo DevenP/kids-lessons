@@ -158,6 +158,21 @@
   .thumb-remove:active{transform:scale(.94)}
   .photofull{font-weight:800;font-size:.92rem;color:var(--ink-soft);align-self:center}
   .workbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  /* "Good photo" helper inside the show-your-work box: one small
+     illustration plus three one-line tips. Compact on purpose, so the
+     photo buttons stay close on a phone. Inline SVG only. */
+  .photoguide{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:12px}
+  .pg-art{width:64px;height:45px;flex:none}
+  .pg-frame{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linecap:round}
+  .pg-page{fill:var(--card2);stroke:var(--ink-soft);stroke-width:1.5}
+  .pg-line{fill:none;stroke:var(--ink-soft);stroke-width:2;stroke-linecap:round;opacity:.5}
+  .pg-sunbody{fill:var(--sun)}
+  .pg-rays{fill:none;stroke:var(--sun);stroke-width:1.8;stroke-linecap:round}
+  .pg-tips{list-style:none;margin:0;padding:0;font-size:.86rem;font-weight:800;line-height:1.35}
+  .pg-tips li{display:flex;align-items:center;gap:7px;padding:1px 0}
+  .pg-ic{flex:none;display:inline-flex}
+  .pg-ic svg{width:16px;height:16px;display:block;fill:none;stroke:var(--teal);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .pg-ic.sun svg{stroke:var(--sun)}
   /* Submit + result */
   .submitbar{margin-top:20px;display:flex;flex-direction:column;gap:10px}
   .btn-submit{background:var(--teal);color:#fff;font-size:1.12rem;padding:15px 20px;border-radius:16px;width:100%}
@@ -165,6 +180,17 @@
   .result.show{display:block}
   .result h3{font-size:1.3rem;margin-bottom:6px}
   .result .score{font-size:1.05rem;font-weight:800}
+  /* Star celebration (submission success card): the earned stars pop
+     once, with a brief burst of small stars flying out around them.
+     Pure CSS, about a second, no sound. Reduced-motion users get the
+     earned stars with no animation and no burst at all. */
+  .star-wrap{position:relative;display:inline-block}
+  .star-earned{display:inline-block;animation:star-earned-pop .55s ease-out}
+  @keyframes star-earned-pop{0%{transform:scale(.4)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .star-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+  .star-burst i{position:absolute;left:0;top:0;font-style:normal;font-size:.85rem;line-height:1;color:var(--sun);opacity:0;transform:translate(-50%,-50%) scale(.3);animation:star-pop .9s ease-out forwards;animation-delay:var(--dl,0s)}
+  @keyframes star-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0deg)}30%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px))) scale(1.1) rotate(40deg)}}
+  @media (prefers-reduced-motion:reduce){.star-earned{animation:none}.star-burst{display:none}}
   .sending-line{display:flex;align-items:center;gap:10px;font-weight:700;margin:0}
   .sending-spinner{display:inline-block;width:20px;height:20px;flex:none;border:3px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:sending-spin .8s linear infinite}
   @keyframes sending-spin{to{transform:rotate(360deg)}}
@@ -308,6 +334,7 @@
     <!-- ===== Tab panel: TODAY ===== -->
     <div id="panelToday" class="tabpanel">
       <div id="placementBanner"></div>
+      <div id="guidedFlow"></div>
       <div id="todayCards"></div>
 
       <div class="grownups">
@@ -811,7 +838,7 @@ function restoreCurrentDraft(){
    placement card shows a neutral checking state), "done" once the
    tracker answered, "failed" when it could not be reached (placement
    is then treated as not confirmed — the Start card shows). */
-var state={stars:0,done:{},learned:{},tab:"today",levelOpen:{},placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null};
+var state={stars:0,done:{},learned:{},tab:"today",levelOpen:{},placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null,submittedToday:{}};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -830,6 +857,20 @@ var photoInput=document.getElementById("photoInput");
 var placementPhotoInput=document.getElementById("placementPhotoInput");
 
 function starsFor(score,total){if(total===0)return 0;var p=score/total;return p>=0.9?3:p>=0.7?2:p>=0.5?1:0;}
+/* The earned stars for the submission success card, wrapped for the
+   CSS celebration: the stars pop once while a ring of small star
+   elements bursts outward and fades (about a second, no sound; the
+   burst is display:none and the pop animation:none under
+   prefers-reduced-motion). Zero stars keeps the plain dash. */
+function starCelebrationHtml(n){
+  if(!n||n<1)return "—";
+  var dirs=[[-46,-32],[46,-32],[-58,4],[58,4],[-28,-50],[28,-50],[0,-58],[-40,30],[40,30]];
+  var burst="";
+  for(var i=0;i<dirs.length;i++){
+    burst+='<i style="--dx:'+dirs[i][0]+'px;--dy:'+dirs[i][1]+'px;--dl:'+(i*0.045).toFixed(3)+'s">★</i>';
+  }
+  return '<span class="star-wrap"><span class="star-earned">'+"⭐".repeat(n)+'</span><span class="star-burst" aria-hidden="true">'+burst+"</span></span>";
+}
 function doneKey(subject,li,si){return subject+"-"+li+"-"+si;}
 
 /* ================= Verified progress (tracker) =================
@@ -1025,6 +1066,20 @@ function applyVerifiedProgress(data){
       if(sb.code)subByCode[String(sb.code)]=sb;
     });
   }
+  /* Submissions dated today (local date), per subject — filled from
+     this student's submissions feed. Drives the Today tab's guided
+     flow: a subject counts as done for today as soon as ANY of its
+     submissions carries today's date, whatever its checking status
+     (sent in counts; checking happens later). Placement entries never
+     map to a subject, so they never mark a subject done. */
+  var submittedTodayMap={};
+  studentSubs.forEach(function(sb){
+    var sSubj=verifiedSubjectOf(sb.lesson_id||sb.subject||"");
+    if(!sSubj)return;
+    var sRaw=sb.submitted_at||sb.submittedAt||sb.timestamp||sb.created_at||sb.date||null;
+    if(sRaw&&isDateToday(sRaw))submittedTodayMap[sSubj]=true;
+  });
+  state.submittedToday=submittedTodayMap;
   var matchedRes=resRows.filter(function(r){
     return Array.isArray(r)&&String(r[6]==null?"":r[6]).trim()===ACTIVE_STUDENT_ID;
   });
@@ -1267,6 +1322,7 @@ function renderHome(){
   document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
   var totalSetsEl=document.getElementById("totalSets");if(totalSetsEl)totalSetsEl.textContent=totalSetCount();
   renderPlacementBanner();
+  renderGuidedFlow();
   renderTodayCards();
   var mathHost=document.getElementById("mathLevels");
   if(mathHost){mathHost.innerHTML="";MATH_LEVELS.forEach(function(lv,li){mathHost.appendChild(levelSection("math",lv,li));});}
@@ -1332,6 +1388,67 @@ document.querySelectorAll(".tabbtn").forEach(function(b){
    same computeStartTargets() the ▶ Start here markers use), plus a
    waiting-for-checking note for work submitted this visit that the
    tracker has not verified yet. */
+/* ================= Guided Today flow =================
+   One primary "Start today's lessons" button above the per-subject
+   cards. It walks the day in order: the Placement Check first (until
+   placement is confirmed), then the first subject that has no
+   submission dated today — Math before Reading & Writing — opening
+   that subject's current target set (the same computeStartTargets()
+   the per-subject cards use). "Submitted today" comes from the
+   tracker feed (state.submittedToday, any checking status counts)
+   plus this visit's own submissions (state.done, date-stamped at
+   submit time), so returning to Today after sending a set in points
+   the button at the next subject. When both subjects are in for
+   today, the button is replaced by an "All done for today" card
+   showing the lifetime stars. */
+function subjectSubmittedToday(subject){
+  if(state.submittedToday&&state.submittedToday[subject])return true;
+  var today=localDateStr();
+  return Object.keys(state.done).some(function(k){
+    if(k.indexOf(subject+"-")!==0)return false;
+    var e=state.done[k];
+    return !e||!e.date||e.date===today;
+  });
+}
+function guidedAllDoneToday(targets){
+  return ["math","read"].every(function(s){
+    return subjectSubmittedToday(s)||!targets[s];
+  });
+}
+function guidedNextTarget(targets){
+  var order=["math","read"];
+  for(var i=0;i<order.length;i++){
+    if(subjectSubmittedToday(order[i]))continue;
+    if(targets[order[i]])return targets[order[i]];
+  }
+  return null;
+}
+function renderGuidedFlow(){
+  var host=document.getElementById("guidedFlow");
+  if(!host)return;
+  /* While the profile check is still in flight, the placement banner
+     above shows the checking state — no guided card yet. */
+  if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){host.innerHTML="";return;}
+  var placementDone=!!(state.placement||state.serverPlacementDone);
+  if(!placementDone){
+    host.innerHTML='<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>First — the Placement Check</h2><p>One quick check picks your starting spots, then your daily lessons begin. Tap the button and do your best!</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button></section>';
+    var bp=document.getElementById("guidedStartBtn");
+    if(bp)bp.addEventListener("click",function(){startPlacement();});
+    return;
+  }
+  var targets=computeStartTargets();
+  if(guidedAllDoneToday(targets)){
+    var hasBanked=typeof state.bankedStars==="number";
+    var starTotal=hasBanked?state.bankedStars:state.stars;
+    host.innerHTML='<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b></p></section>';
+    return;
+  }
+  var t=guidedNextTarget(targets);
+  if(!t){host.innerHTML="";return;}
+  host.innerHTML='<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>Up next: '+esc(startTargetLabel(t))+'</h2><p>One tap starts your next lesson — Math first, then Reading &amp; Writing.</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button></section>';
+  var b=document.getElementById("guidedStartBtn");
+  if(b)b.addEventListener("click",function(){startLesson(t.subject,t.li,t.si);});
+}
 function renderTodayCards(){
   var host=document.getElementById("todayCards");
   if(!host)return;
@@ -1692,6 +1809,26 @@ function startLesson(subject,li,si){
   if(hasAttemptedSet(subject,li,si)){renderReview();}
   else{renderTeach();}
 }
+/* Compact "good photo" guide for the show-your-work boxes (lesson
+   and placement share it): one small inline-SVG illustration — a flat
+   page inside camera-frame corners, sun for light — plus the three
+   tips, each with its own tiny icon. No external images, no emoji.
+   Kept short so the photo buttons stay close on a phone. */
+function photoGuideHtml(){
+  return '<div class="photoguide">'
+    +'<svg class="pg-art" viewBox="0 0 80 56" aria-hidden="true" focusable="false">'
+    +'<path class="pg-frame" d="M14 3 H5 a2 2 0 0 0-2 2 v9 M66 3 h9 a2 2 0 0 1 2 2 v9 M77 42 v9 a2 2 0 0 1-2 2 h-9 M14 53 H5 a2 2 0 0 1-2-2 v-9"/>'
+    +'<rect class="pg-page" x="16" y="13" width="34" height="32" rx="2"/>'
+    +'<path class="pg-line" d="M22 22 h22 M22 29 h22 M22 36 h15"/>'
+    +'<circle class="pg-sunbody" cx="62" cy="21" r="5"/>'
+    +'<path class="pg-rays" d="M62 12 v3 M62 27 v3 M53 21 h3 M68 21 h3 M56 15 l2 2 M68 15 l-2 2"/>'
+    +'</svg>'
+    +'<ul class="pg-tips">'
+    +'<li><span class="pg-ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 2 H3 a1 1 0 0 0-1 1 v3 M10 2 h3 a1 1 0 0 1 1 1 v3 M14 10 v3 a1 1 0 0 1-1 1 h-3 M2 10 v3 a1 1 0 0 0 1 1 h3"/></svg></span>Whole page in the picture</li>'
+    +'<li><span class="pg-ic" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="6" rx="1"/><path d="M2 13.5 h12"/></svg></span>Page flat, not curled</li>'
+    +'<li><span class="pg-ic sun" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5 v2 M8 12.5 v2 M1.5 8 h2 M12.5 8 h2 M3.6 3.6 l1.4 1.4 M11 11 l1.4 1.4 M12.4 3.6 L11 5 M5 11 l-1.4 1.4"/></svg></span>Good light, no shadow</li>'
+    +'</ul></div>';
+}
 function renderLesson(){
   var html="",i,q;
   if(lesson.subject==="math"){
@@ -1700,7 +1837,7 @@ function renderLesson(){
     for(i=0;i<lesson.questions.length;i++){q=lesson.questions[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+q.q+'</div><div class="ansrow"><input class="ansinput" id="ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Answer '+(i+1)+'" />'+(q.unit?'<span class="unit">'+esc(q.unit)+'</span>':"")+'</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
-    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
+    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }else{
     var s=lesson.setData;
     html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+'</p>';
@@ -1712,7 +1849,7 @@ function renderLesson(){
       html+='</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
     html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, '+ACTIVE_STUDENT.name+'…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
-    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
+    html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }
   html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
   lessonCard.innerHTML=html;
@@ -1828,6 +1965,21 @@ function localDateStr(){
   var mm=String(d.getMonth()+1);if(mm.length<2)mm="0"+mm;
   var dd=String(d.getDate());if(dd.length<2)dd="0"+dd;
   return d.getFullYear()+"-"+mm+"-"+dd;
+}
+/* True when a submission-feed date/timestamp falls on today's LOCAL
+   date. Accepts the payload's "YYYY-MM-DD" date strings directly and
+   parses anything longer (ISO timestamps) before comparing. */
+function isDateToday(raw){
+  var s=String(raw==null?"":raw).trim();
+  if(!s)return false;
+  var today=localDateStr();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.substring(0,10)===today;
+  var t=Date.parse(s);
+  if(isNaN(t))return false;
+  var d=new Date(t);
+  var mm=String(d.getMonth()+1);if(mm.length<2)mm="0"+mm;
+  var dd=String(d.getDate());if(dd.length<2)dd="0"+dd;
+  return (d.getFullYear()+"-"+mm+"-"+dd)===today;
 }
 function currentSkill(){
   try{var t=getTeach();if(t&&t.skill)return t.skill;}catch(e){}
@@ -1982,7 +2134,7 @@ function submitLesson(){
   var stars=starsFor(score,total);
   /* writing effort adds to the celebration but the recorded score stays the graded score */
   state.stars+=stars;
-  state.done[doneKey(lesson.subject,lesson.li,lesson.si)]={score:score,total:total,stars:stars};
+  state.done[doneKey(lesson.subject,lesson.li,lesson.si)]={score:score,total:total,stars:stars,date:localDateStr()};
   /* This submission counts as an attempt at the set: the next fresh
      attempt (e.g. via the success card's Retake button) gets a shifted
      math seed, so its problems differ from this attempt's. */
@@ -2054,7 +2206,7 @@ function submitLesson(){
     if(sbDone)sbDone.textContent="Submit ✓";
     resultBox.className="result show";
     resultBox.innerHTML="<h3>"+headline+"</h3>"
-      +'<p class="score">'+scoreLine+'</p>'
+      +'<p class="score">Score: '+score+" / "+total+" · "+starCelebrationHtml(stars)+' · Time: '+fmtTime(lesson.elapsed)+'</p>'
       +'<p style="font-weight:800">Submitted ✓ — your work was sent for checking.</p>'
       +'<p style="font-weight:600">It will be checked soon, and your official progress will be saved after checking.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
@@ -2159,7 +2311,7 @@ function renderPlacement(){
     html+='</div><div class="feedback" id="pr-fb-'+i+'"></div></div>';
   }
   html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, '+ACTIVE_STUDENT.name+'…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
-  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit. You can add up to 4 pages of working-out.</p><div class="photothumbs" id="pWorkThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="pPhotoFullNote">Up to 4 pages</span></div></div>';
+  html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="pWorkThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="pPhotoFullNote">Up to 4 pages</span></div></div>';
   html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
   placementCard.innerHTML=html;
   var pb=document.getElementById("pPhotoBtn");
