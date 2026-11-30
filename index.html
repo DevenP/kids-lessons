@@ -206,10 +206,53 @@
   .start-badge{display:block;font-size:.72rem;font-weight:800;color:#8a5b00;letter-spacing:.02em;margin-bottom:2px}
   @media (prefers-color-scheme: dark){.start-badge{color:var(--sun)}}
   footer{margin-top:28px;text-align:center;color:var(--ink-soft);font-weight:700;font-size:.85rem}
+  /* First-hit loading gate — presentation only. Visible from first
+     paint (before the engine script runs); boot() hides it on the
+     exact paths that reveal the home view, the pack error, or the
+     personal-link notice. Pure CSS animation, no assets. */
+  .linkgate{--shimmer:rgba(255,255,255,.65);padding:30px 4px 8px;text-align:center}
+  @media (prefers-color-scheme: dark){.linkgate{--shimmer:rgba(255,255,255,.09)}}
+  .linkgate .lg-star{font-size:3rem;line-height:1;display:inline-block;animation:lg-bob 1.8s ease-in-out infinite}
+  .linkgate .lg-kicker{font-size:.82rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teal);margin-top:12px}
+  .linkgate h1{font-size:2.1rem;font-weight:800;margin-top:2px}
+  .linkgate .lg-msg{margin:10px 0 0;color:var(--ink-soft);font-weight:700;font-size:1.08rem}
+  .lg-dots{display:flex;gap:9px;justify-content:center;margin:20px 0 2px}
+  .lg-dots i{width:12px;height:12px;border-radius:50%;background:var(--teal);animation:lg-bounce 1.15s ease-in-out infinite}
+  .lg-dots i:nth-child(2){background:var(--sun);animation-delay:.15s}
+  .lg-dots i:nth-child(3){background:var(--coral);animation-delay:.3s}
+  @keyframes lg-bob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-7px) rotate(5deg)}}
+  @keyframes lg-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9px)}}
+  @keyframes lg-shimmer{to{transform:translateX(100%)}}
+  .lg-skel{margin:30px auto 0;max-width:560px;text-align:left}
+  .lg-sk{position:relative;overflow:hidden;background:var(--card2);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  .lg-sk:first-child{margin-top:0}
+  .lg-sk-today{border-radius:22px;padding:20px;min-height:118px}
+  .lg-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,var(--shimmer) 50%,transparent 80%);transform:translateX(-100%);animation:lg-shimmer 1.6s ease-in-out infinite}
+  .lg-sk .bar{display:block;height:14px;border-radius:999px;background:var(--line);margin-bottom:12px}
+  .lg-sk .bar:last-child{margin-bottom:0}
+  .lg-sk .w35{width:35%}.lg-sk .w45{width:45%}.lg-sk .w55{width:55%}.lg-sk .w70{width:70%}
+  @media (prefers-reduced-motion:reduce){.linkgate .lg-star,.lg-dots i,.lg-sk::after{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
+
+  <!-- First-hit loading gate: shown from first paint while the page
+       checks the personal link and loads the lesson packs. boot()
+       hides it as soon as the home view, pack error, or the
+       personal-link notice takes over. Presentation only. -->
+  <div id="linkGate" class="linkgate" role="status" aria-live="polite" aria-label="Loading your lessons">
+    <div class="lg-star" aria-hidden="true">⭐</div>
+    <div class="lg-kicker">3rd Grade · Math &amp; Reading/Writing</div>
+    <h1>Children&rsquo;s Lessons</h1>
+    <p class="lg-msg">Getting your lessons ready&hellip;</p>
+    <div class="lg-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="lg-skel" aria-hidden="true">
+      <div class="lg-sk lg-sk-today"><span class="bar w55"></span><span class="bar w70"></span><span class="bar w35"></span></div>
+      <div class="lg-sk"><span class="bar w45"></span><span class="bar w70"></span></div>
+      <div class="lg-sk"><span class="bar w45"></span><span class="bar w70"></span></div>
+    </div>
+  </div>
 
   <div id="packError" class="note hidden" role="alert" style="margin-top:18px">
     <h3>📚 Lessons couldn&rsquo;t load</h3>
@@ -477,6 +520,8 @@ function applyStudentName(){
   document.querySelectorAll("[data-student-code]").forEach(function(el){el.textContent=ACTIVE_STUDENT.codePrefix+"-HXJ5";});
 }
 function showPackError(){
+  var gate=document.getElementById("linkGate");
+  if(gate)gate.classList.add("hidden");
   var el=document.getElementById("packError");
   if(el)el.classList.remove("hidden");
 }
@@ -484,7 +529,7 @@ function showLinkRequired(){
   /* No valid ?student= — show only the neutral notice. No lessons, no
      name, no placement card, no picker, no student list. Title stays
      the generic page title. */
-  ["homeView","lessonView","placementView","packError"].forEach(function(id){
+  ["homeView","lessonView","placementView","packError","linkGate"].forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.classList.add("hidden");
   });
@@ -498,6 +543,8 @@ function boot(){
      only now, and only unfinished drafts remain in localStorage. */
   cleanupObsoleteStores();
   applyStudentName();
+  var gate=document.getElementById("linkGate");
+  if(gate)gate.classList.add("hidden");
   var hv=document.getElementById("homeView");
   if(hv)hv.classList.remove("hidden");
   if(bindPacks()){renderHome();fetchVerifiedProgress();return;}
