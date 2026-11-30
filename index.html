@@ -78,6 +78,7 @@
   .level .sub{color:var(--ink-soft);font-size:.88rem;font-weight:600;margin:3px 0 12px}
   .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   @media (max-width:520px){.sets{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:480px){.sets{grid-template-columns:repeat(2,1fr);gap:10px}.setbtn{padding:14px 8px;min-height:68px;font-size:1.02rem}.setbtn small{font-size:.84rem;line-height:1.35}}
   .setbtn{background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-weight:800;color:var(--ink);min-height:56px}
   .setbtn small{display:block;font-weight:700;color:var(--ink-soft);font-size:.75rem}
   .setbtn.done{background:var(--good-soft);border-color:var(--good)}
@@ -129,6 +130,15 @@
   .result.show{display:block}
   .result h3{font-size:1.3rem;margin-bottom:6px}
   .result .score{font-size:1.05rem;font-weight:800}
+  .sending-line{display:flex;align-items:center;gap:10px;font-weight:700;margin:0}
+  .sending-spinner{display:inline-block;width:20px;height:20px;flex:none;border:3px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:sending-spin .8s linear infinite}
+  @keyframes sending-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.sending-spinner{animation:none}}
+  .placement-done .textlink{margin-left:auto;color:var(--ink-soft);font-weight:700;font-size:.88rem;text-decoration:underline;text-underline-offset:3px;padding:8px 4px;white-space:nowrap}
+  .placement-done .textlink:hover{color:var(--ink)}
+  .placement-confirm{background:var(--card);border:1.5px solid var(--sun);border-radius:14px;padding:14px 16px;margin:-8px 0 6px;box-shadow:var(--shadow)}
+  .placement-confirm p{margin:0 0 12px;font-weight:600;font-size:.94rem}
+  .placement-confirm .btnrow{display:flex;gap:8px;flex-wrap:wrap}
   .codebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--sun-soft);border-radius:12px;padding:12px 14px;margin-top:12px}
   .codebox code{font-size:1.15rem;font-weight:800;letter-spacing:.06em}
   .copybtn{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:800;color:var(--ink);min-height:44px}
@@ -477,11 +487,11 @@ function boot(){
   applyStudentName();
   var hv=document.getElementById("homeView");
   if(hv)hv.classList.remove("hidden");
-  if(bindPacks()){renderHome();return;}
+  if(bindPacks()){renderHome();fetchVerifiedProgress();return;}
   /* Fallback layout: packs/ next to index.html (the GitHub Pages repo). */
   loadPackScript("packs/g3-math.js").catch(function(){})
     .then(function(){return loadPackScript("packs/g3-reading.js").catch(function(){});})
-    .then(function(){if(bindPacks()){renderHome();}else{showPackError();}});
+    .then(function(){if(bindPacks()){renderHome();fetchVerifiedProgress();}else{showPackError();}});
 }
 
 /* ================= App state =================
@@ -558,6 +568,37 @@ function getDraft(key){
   var d=loadAllDrafts()[key];
   return (d&&typeof d==="object")?d:null;
 }
+/* ================= Submitted-attempt counts (retakes) =================
+   How many times each set has been submitted on this device, stored in
+   the same per-student on-device area as drafts (key "siya-attempts-v1",
+   keyed by subject-level-set). The count drives the math generator
+   seed: a set's FIRST attempt uses the generator's original seed
+   exactly as before, and each later attempt (a retake, or reopening a
+   set that was already submitted) shifts the seed so the math problems
+   come out different instead of identical. Reading sets are fixed
+   content and simply repeat. The count is recorded when a lesson is
+   submitted (graded), NOT when it is merely opened — so leaving a set
+   mid-attempt and coming back still serves the same questions, and an
+   autosaved draft still matches them. */
+var ATTEMPTS_STORAGE_KEY="siya-attempts-v1";
+function loadAllAttempts(){
+  try{
+    var raw=readStore(ATTEMPTS_STORAGE_KEY);
+    if(!raw)return {};
+    var parsed=JSON.parse(raw);
+    return (parsed&&typeof parsed==="object")?parsed:{};
+  }catch(e){return {};}
+}
+function submittedAttemptCount(subject,li,si){
+  var n=parseInt(loadAllAttempts()[doneKey(subject,li,si)],10);
+  return (isNaN(n)||n<0)?0:n;
+}
+function recordSubmittedAttempt(subject,li,si){
+  var all=loadAllAttempts();
+  var key=doneKey(subject,li,si);
+  all[key]=submittedAttemptCount(subject,li,si)+1;
+  writeStore(ATTEMPTS_STORAGE_KEY,JSON.stringify(all));
+}
 function clearDraft(key){
   var drafts=loadAllDrafts();
   if(drafts[key]){delete drafts[key];saveAllDrafts(drafts);}
@@ -602,7 +643,7 @@ function restoreCurrentDraft(){
   }
   if(restored){var note=document.getElementById("draftNote");if(note)note.classList.remove("hidden");}
 }
-var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement()};
+var state={stars:0,done:{},learned:loadLearned(),tab:"math",placement:loadPlacement(),verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photoDataUrl, graded} */
 var placementSession=null; /* {mcSel, photoDataUrl, photoName, code, graded, startStamp, elapsed, backendPayload, payload} */
 
@@ -621,14 +662,242 @@ var placementPhotoInput=document.getElementById("placementPhotoInput");
 function starsFor(score,total){if(total===0)return 0;var p=score/total;return p>=0.9?3:p>=0.7?2:p>=0.5?1:0;}
 function doneKey(subject,li,si){return subject+"-"+li+"-"+si;}
 
+/* ================= Verified progress (tracker) =================
+   On load, the page fetches the tracker's public progress endpoint
+   (GET {APPS_SCRIPT_URL}?action=progress, no token) and, when it
+   succeeds, folds the rows for THIS student into state:
+   - Progress rows (columns: subject, current_level, current_set,
+     mastered_sets, last_updated, student): the student column must
+     equal the active student's id. They give the verified mastered
+     total per subject and the verified current pointer (the next set
+     to work on) per subject.
+   - Results rows (columns: code, verified_at, verdict, score_percent,
+     notes, next_lesson, student): same student-column match. A PASS
+     verdict marks work completed — via its next_lesson pointer when
+     that parses, and via the endpoint's submissions feed (present in
+     newer script versions) joining the result code to its lesson_id.
+   Any failure or timeout leaves today's on-device behavior untouched:
+   the fetch never blocks first render and never shows an error. */
+function verifiedSubjectOf(v){
+  var s=String(v==null?"":v).toLowerCase();
+  if(s.indexOf("math")>-1)return "math";
+  if(s.indexOf("read")>-1)return "read";
+  return null;
+}
+function verifiedLevelOf(v){
+  if(typeof v==="number"&&isFinite(v))return Math.floor(v);
+  var m=String(v==null?"":v).match(/(\d+)/);
+  return m?parseInt(m[1],10):null;
+}
+function verifiedSetOf(v){
+  if(typeof v==="number"&&isFinite(v)){
+    var n=Math.floor(v);
+    if(n>=1&&n<=4)return n-1;
+    if(n>=0&&n<=3)return n;
+    return null;
+  }
+  var s=String(v==null?"":v).trim().toUpperCase();
+  if(!s)return null;
+  if(/^[A-D]$/.test(s))return s.charCodeAt(0)-65;
+  var m=s.match(/SET\s*[0-9]*\s*([A-D])\b/);
+  if(m)return m[1].charCodeAt(0)-65;
+  m=s.match(/^[0-9]+([A-D])$/);
+  if(m)return m[1].charCodeAt(0)-65;
+  if(/^[1-4]$/.test(s))return parseInt(s,10)-1;
+  m=s.match(/^([A-D])\b/);
+  if(m)return m[1].charCodeAt(0)-65;
+  return null;
+}
+function isSetFinished(key){
+  return !!(state.done[key]||(state.verifiedDone&&state.verifiedDone[key]));
+}
+function markVerifiedBefore(subject,li,si,doneMap){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var upto=li*4+si;
+  for(var l=0;l<levels.length;l++)for(var s=0;s<4;s++){
+    if(l*4+s<upto)doneMap[doneKey(subject,l,s)]=true;
+  }
+}
+function markVerifiedFirst(subject,count,doneMap){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var n=0;
+  for(var l=0;l<levels.length&&n<count;l++)for(var s=0;s<4&&n<count;s++){
+    doneMap[doneKey(subject,l,s)]=true;n++;
+  }
+}
+function parseNextLessonTarget(text){
+  var s=String(text==null?"":text);
+  var subject=verifiedSubjectOf(s);
+  if(!subject)return null;
+  var lm=s.match(/level\s*(\d+)/i);
+  if(!lm)return null;
+  var li=parseInt(lm[1],10)-1;
+  var sm=s.match(/set\s*[0-9]*\s*([A-D])\b/i);
+  if(!sm)return null;
+  return {subject:subject,li:li,si:sm[1].toUpperCase().charCodeAt(0)-65};
+}
+function applyVerifiedProgress(data){
+  if(!data||typeof data!=="object")return false;
+  var progRows=data.progress||data.Progress||[];
+  var resRows=data.results||data.Results||[];
+  if(!Array.isArray(progRows)||!Array.isArray(resRows))return false;
+  var doneMap={},targets={},masteredTotal=0;
+  var matchedProg=progRows.filter(function(r){
+    return Array.isArray(r)&&String(r[5]==null?"":r[5]).trim()===ACTIVE_STUDENT_ID;
+  });
+  matchedProg.forEach(function(r){
+    var subject=verifiedSubjectOf(r[0]);
+    if(!subject)return;
+    var mastered=parseInt(r[3],10);
+    if(isNaN(mastered)||mastered<0)mastered=0;
+    masteredTotal+=mastered;
+    var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+    var li=verifiedLevelOf(r[1]);
+    var si=verifiedSetOf(r[2]);
+    var hasPointer=(li!==null&&li>=1&&li<=levels.length&&si!==null);
+    if(hasPointer){
+      targets[subject]={li:li-1,si:si};
+      /* Every set before the verified current pointer is mastered. */
+      markVerifiedBefore(subject,li-1,si,doneMap);
+    }else if(mastered>0){
+      markVerifiedFirst(subject,mastered,doneMap);
+    }
+  });
+  /* Submissions feed (newer script versions): code -> lesson, so a PASS
+     result can mark its exact set. Absent in older deployments — the
+     Progress pointers above still carry the verified state then. */
+  var subByCode={};
+  var subs=data.submissions||data.Submissions||[];
+  if(Array.isArray(subs)){
+    subs.forEach(function(sb){
+      if(!sb||typeof sb!=="object"||!sb.code)return;
+      if(String(sb.student==null?"":sb.student).trim()!==ACTIVE_STUDENT_ID)return;
+      subByCode[String(sb.code)]=sb;
+    });
+  }
+  var matchedRes=resRows.filter(function(r){
+    return Array.isArray(r)&&String(r[6]==null?"":r[6]).trim()===ACTIVE_STUDENT_ID;
+  });
+  matchedRes.forEach(function(r){
+    var verdict=String(r[2]==null?"":r[2]).toUpperCase();
+    if(verdict.indexOf("PASS")<0)return;
+    var sb=subByCode[String(r[0]==null?"":r[0])];
+    if(sb){
+      var sSubject=verifiedSubjectOf(sb.lesson_id||sb.subject||"");
+      var sLi=verifiedLevelOf(sb.level);
+      var sSi=verifiedSetOf(sb.set);
+      if(!sLi&&sb.lesson_id){var lm2=String(sb.lesson_id).match(/L(\d+)/i);if(lm2)sLi=parseInt(lm2[1],10);}
+      if(sSubject&&sLi!==null&&sLi>=1&&sSi!==null){
+        doneMap[doneKey(sSubject,sLi-1,sSi)]=true;
+        return;
+      }
+    }
+    var nt=parseNextLessonTarget(r[5]);
+    if(nt){
+      var nLevels=nt.subject==="math"?MATH_LEVELS:READ_LEVELS;
+      if(nt.li>=0&&nt.li<nLevels.length&&nt.si>=0&&nt.si<4){
+        if(!targets[nt.subject])targets[nt.subject]={li:nt.li,si:nt.si};
+        markVerifiedBefore(nt.subject,nt.li,nt.si,doneMap);
+      }
+    }
+  });
+  state.verifiedDone=doneMap;
+  state.verifiedTargets=targets;
+  state.verifiedMasteredTotal=masteredTotal;
+  state.verifiedLoaded=true;
+  return true;
+}
+function fetchVerifiedProgress(){
+  if(state.verifiedFetchStarted||!HAS_VALID_STUDENT)return;
+  state.verifiedFetchStarted=true;
+  var controller=null;
+  try{controller=new AbortController();}catch(e){controller=null;}
+  var timedOut=false;
+  var timer=setTimeout(function(){
+    timedOut=true;
+    if(controller){try{controller.abort();}catch(e){}}
+  },10000);
+  var opts={method:"GET"};
+  if(controller)opts.signal=controller.signal;
+  fetch(APPS_SCRIPT_URL+"?action=progress",opts).then(function(res){return res.json();}).then(function(data){
+    clearTimeout(timer);
+    if(timedOut)return;
+    if(!data||data.ok===false)return;
+    if(data.ok!==true&&!(data.progress||data.Progress||data.results||data.Results))return;
+    if(applyVerifiedProgress(data))renderHome();
+  }).catch(function(){
+    clearTimeout(timer);
+    /* Silent fallback: on-device stars / placement / defaults still work. */
+  });
+}
+/* ================= Starting point (one source of truth) =================
+   The "▶ Start here" marker in the grid and the "Today's Lesson" card
+   BOTH derive from computeStartTargets(), so they can never disagree.
+   Per subject, the starting candidate comes from, in priority order:
+   (a) the verified tracker pointer, (b) the on-device placement
+   estimate (its level, Set A), (c) Level 1 Set A. The candidate then
+   advances past any set already finished (verified or this visit). */
+function computeSubjectStart(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  if(!levels||!levels.length)return null;
+  var li=null,si=null;
+  if(state.verifiedLoaded&&state.verifiedTargets&&state.verifiedTargets[subject]){
+    li=state.verifiedTargets[subject].li;
+    si=state.verifiedTargets[subject].si;
+  }else if(state.placement){
+    li=(subject==="math"?state.placement.mathLevel:state.placement.readLevel)-1;
+    si=0;
+  }else{
+    li=0;si=0;
+  }
+  if(li===null||li===undefined||li<0)li=0;
+  if(si===null||si===undefined||si<0||si>3)si=0;
+  if(li>=levels.length)return null;
+  while(li<levels.length){
+    if(!isSetFinished(doneKey(subject,li,si)))return {subject:subject,li:li,si:si};
+    si++;
+    if(si>3){si=0;li++;}
+  }
+  return null;
+}
+function computeStartTargets(){
+  return {math:computeSubjectStart("math"),read:computeSubjectStart("read")};
+}
+function startTargetLabel(t){
+  if(t.subject==="math")return "Math · Level "+(t.li+1)+" · Set "+SET_NAMES[t.si]+" — "+MATH_LEVELS[t.li].title;
+  return "Reading · Level "+(t.li+1)+" · Set "+SET_NAMES[t.si]+" — "+READ_LEVELS[t.li].sets[t.si].name;
+}
+
 /* ================= Home rendering ================= */
 function renderPlacementBanner(){
   var host=document.getElementById("placementBanner");
   if(!host)return;
   if(state.placement){
-    host.innerHTML='<div class="placement-done"><span>Placement done ✓ — starting at Math Level '+state.placement.mathLevel+', Reading Level '+state.placement.readLevel+'</span><button class="btn btn-ghost" id="placementRetakeBtn" type="button">Retake</button></div>';
-    var rb=document.getElementById("placementRetakeBtn");
-    if(rb)rb.addEventListener("click",function(){startPlacement();});
+    host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span><a href="#" class="textlink" id="placementRetakeLink">Grown-ups: allow a retake</a></div>'
+      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake replaces the current starting estimate: your saved starting spots will be cleared, and the new placement result will set the starting spots instead.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
+    var rl=document.getElementById("placementRetakeLink");
+    if(rl)rl.addEventListener("click",function(ev){
+      ev.preventDefault();
+      /* In-page confirmation (native browser dialogs do not work
+         inside the app shell): explain that a retake replaces the
+         current starting estimate, and only reopen on confirmation. */
+      var panel=document.getElementById("placementRetakeConfirm");
+      if(panel){panel.classList.remove("hidden");panel.scrollIntoView({behavior:"smooth",block:"center"});}
+    });
+    var cancelBtn=document.getElementById("placementRetakeCancel");
+    if(cancelBtn)cancelBtn.addEventListener("click",function(){
+      var panel=document.getElementById("placementRetakeConfirm");
+      if(panel)panel.classList.add("hidden");
+    });
+    var yesBtn=document.getElementById("placementRetakeYes");
+    if(yesBtn)yesBtn.addEventListener("click",function(){
+      /* Reopen fresh: clear the on-device estimate (writing "null" also
+         stops the legacy-storage migration from resurrecting it) and
+         start a brand-new placement session. */
+      state.placement=null;
+      writeStore(PLACEMENT_STORAGE_KEY,"null");
+      startPlacement();
+    });
   }else{
     host.innerHTML='<section class="placement-card"><div class="kicker">🌟 Start Here</div><h2>Placement Check</h2><p>A few quick questions so your lessons start at just the right spot. Not a test! Just do your best — this just helps pick your starting spot.</p><button class="btn btn-sun" id="placementStartBtn" type="button">🌟 Start the Placement Check</button></section>';
     var sb=document.getElementById("placementStartBtn");
@@ -637,7 +906,9 @@ function renderPlacementBanner(){
 }
 function renderHome(){
   document.getElementById("starCount").textContent=state.stars;
-  document.getElementById("doneCount").textContent=Object.keys(state.done).length;
+  /* Sets finished: verified mastered total when the tracker fetch
+     succeeded, otherwise this visit's on-device count. */
+  document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
   renderPlacementBanner();
   levelList.innerHTML="";
   var showMath=state.tab==="math"||state.tab==="all";
@@ -655,13 +926,15 @@ function levelCard(subject,lv,li){
   var div=document.createElement("div");div.className="level";
   var isMath=subject==="math";
   var setsHtml="";
+  var subjectStart=computeSubjectStart(subject);
   for(var si=0;si<4;si++){
     var done=state.done[doneKey(subject,li,si)];
+    var vDone=!!(state.verifiedDone&&state.verifiedDone[doneKey(subject,li,si)]);
     var sub=isMath?"10 problems":"Read + write";
     var learned=state.learned[doneKey(subject,li,si)];
     var freshLabel="📚 Learn first · "+sub;
-    var isStartHere=!!(state.placement&&si===0&&((isMath&&state.placement.mathLevel===li+1)||(!isMath&&state.placement.readLevel===li+1)));
-    setsHtml+='<button class="setbtn'+(done?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(learned?sub:freshLabel))+'</small></button>';
+    var isStartHere=!!(subjectStart&&subjectStart.li===li&&subjectStart.si===si);
+    setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?"✓ Completed":(learned?sub:freshLabel)))+'</small></button>';
   }
   div.innerHTML='<div class="level-head"><span class="lvl-tag'+(isMath?"":" read")+'">'+(isMath?"🔢 Math":"📖 Reading")+" · Level "+(li+1)+'</span><h3>'+esc(lv.title)+'</h3></div><p class="sub">'+esc(lv.sub)+'</p><div class="sets">'+setsHtml+'</div>';
   var btns=div.querySelectorAll(".setbtn");
@@ -669,10 +942,12 @@ function levelCard(subject,lv,li){
   return div;
 }
 function nextLesson(){
-  var li,si;
-  for(li=0;li<8;li++)for(si=0;si<4;si++)if(!state.done[doneKey("math",li,si)])return {subject:"math",li:li,si:si,label:"Math · Level "+(li+1)+" · Set "+SET_NAMES[si]+" — "+MATH_LEVELS[li].title};
-  for(li=0;li<8;li++)for(si=0;si<4;si++)if(!state.done[doneKey("read",li,si)])return {subject:"read",li:li,si:si,label:"Reading · Level "+(li+1)+" · Set "+SET_NAMES[si]+" — "+READ_LEVELS[li].sets[si].name};
-  return null;
+  /* Same source of truth as the "▶ Start here" marker: today's lesson
+     IS the starting target (math first, then reading). */
+  var targets=computeStartTargets();
+  var t=targets.math||targets.read;
+  if(!t)return null;
+  return {subject:t.subject,li:t.li,si:t.si,label:startTargetLabel(t)};
 }
 document.getElementById("todayBtn").addEventListener("click",function(){var n=nextLesson();if(n)startLesson(n.subject,n.li,n.si);});
 document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){
@@ -705,6 +980,13 @@ function stepsBar(cur){
 function lessonHead(){
   if(lesson.subject==="math")return '<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+"</h2>";
   return '<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.setData.name)+' — Set '+SET_NAMES[lesson.si]+"</h2>";
+}
+function hasAttemptedSet(subject,li,si){
+  /* A set counts as attempted before when this device has already been
+     through it (learned flag), it was finished this visit, or the
+     tracker has verified it complete. First encounters do not count. */
+  var key=doneKey(subject,li,si);
+  return !!(state.learned[key]||state.done[key]||(state.verifiedDone&&state.verifiedDone[key]));
 }
 function renderReview(){
   var t=getTeach();
@@ -759,7 +1041,12 @@ function renderTeach(){
     html+='<div class="feedback" id="gFb"></div><div class="hintbox" id="gHint">💡 '+esc(g.hint)+"</div>";
     html+='<div class="teachnav"><button class="btn btn-ghost" id="gHintBtn" type="button">💡 Show a hint</button><button class="btn btn-teal" id="gCheckBtn" type="button">Check my answer</button></div>';
     html+='<div class="teachnav"><button class="btn btn-ghost" id="teachBack" type="button">← Back to Watch</button><button class="btn btn-sun hidden" id="gStartBtn" type="button">⏱ Start the timed set →</button></div>';
-    html+='<p style="margin-top:10px"><button class="backbtn" id="gSkipBtn" type="button">Skip practice — start the timed set</button></p>';
+    /* Skip-practice is a repeat/review shortcut only: it is NOT rendered
+       on a set's first encounter, so a first-time student always does
+       the guided practice before the timed set. */
+    if(hasAttemptedSet(lesson.subject,lesson.li,lesson.si)){
+      html+='<p style="margin-top:10px"><button class="backbtn" id="gSkipBtn" type="button">Skip practice — start the timed set</button></p>';
+    }
     html+="</div>";
   }
   html+="</div>";
@@ -778,7 +1065,8 @@ function wireGuided(t){
     b.classList.add("sel");
   });});
   document.getElementById("gHintBtn").addEventListener("click",function(){document.getElementById("gHint").classList.add("show");});
-  document.getElementById("gSkipBtn").addEventListener("click",startTimedSet);
+  var gSkip=document.getElementById("gSkipBtn");
+  if(gSkip)gSkip.addEventListener("click",startTimedSet);
   document.getElementById("gStartBtn").addEventListener("click",startTimedSet);
   document.getElementById("gCheckBtn").addEventListener("click",function(){
     var fb=document.getElementById("gFb"),ok=false,given=null;
@@ -815,7 +1103,7 @@ function startTimedSet(){
 /* ================= Lesson ================= */
 function startLesson(subject,li,si){
   var questions=null,setData=null,lv;
-  if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
+  if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42+submittedAttemptCount("math",li,si)*10007);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
   else{lv=READ_LEVELS[li];var rawSet=lv.sets[si];setData=Object.assign({},rawSet,{qs:(rawSet.qs||[]).map(function(qq){var copy=Object.assign({},qq);if(typeof copy.q==="string")copy.q=fillNameAuto(copy.q);return copy;})});}
   lesson={subject:subject,li:li,si:si,lv:lv,questions:questions,setData:setData,mcSel:{},elapsed:0,startStamp:Date.now(),photoDataUrl:null,photoName:null,graded:false,code:null,phase:"teach",teachStep:1,timerId:null};
   homeView.classList.add("hidden");lessonView.classList.remove("hidden");resultBox.className="result";resultBox.innerHTML="";
@@ -825,7 +1113,7 @@ function startLesson(subject,li,si){
      The learned check reads state.learned, which is hydrated from
      localStorage on load, so the Review screen survives closing the page. */
   var key=doneKey(subject,li,si);
-  if(state.learned[key]||state.done[key]){renderReview();}
+  if(state.learned[key]||state.done[key]||(state.verifiedDone&&state.verifiedDone[key])){renderReview();}
   else{renderTeach();}
 }
 function renderLesson(){
@@ -1089,6 +1377,10 @@ function submitLesson(){
   /* writing effort adds to the celebration but the recorded score stays the graded score */
   state.stars+=stars;
   state.done[doneKey(lesson.subject,lesson.li,lesson.si)]={score:score,total:total,stars:stars};
+  /* This submission counts as an attempt at the set: the next fresh
+     attempt (e.g. via the success card's Retake button) gets a shifted
+     math seed, so its problems differ from this attempt's. */
+  recordSubmittedAttempt(lesson.subject,lesson.li,lesson.si);
 
   var payload={
     type:"siya-lesson-submission",version:1,code:lesson.code,
@@ -1123,15 +1415,30 @@ function submitLesson(){
     });
     var ab=document.getElementById("againBtn");
     if(ab)ab.addEventListener("click",function(){document.getElementById("backBtn").click();});
+    /* Retake (success card only — the button exists nowhere else):
+       restart the SAME set right away as a fresh attempt. startLesson
+       builds a brand-new lesson (answers cleared, timer reset, a new
+       code is generated when it is submitted), and because the set has
+       been attempted it opens in the compact Review mode. The math
+       questions differ too — submitting bumped the set's attempt
+       count, which shifts the generator seed. */
+    var rt=document.getElementById("retakeBtn");
+    if(rt)rt.addEventListener("click",function(){
+      if(!lesson)return;
+      var subj=lesson.subject,l=lesson.li,s=lesson.si;
+      if(lesson.timerId)clearInterval(lesson.timerId);
+      startLesson(subj,l,s);
+    });
   }
   function renderSending(){
+    /* Sending state ONLY: headline, a plain sending line, and the back
+       button. No score, no code box, no disabled Sending button — those
+       belong to the success card, so this can never be mistaken for a
+       finished result while the send is still in flight. */
     resultBox.className="result show";
     resultBox.innerHTML="<h3>"+headline+"</h3>"
-      +'<p class="score">'+scoreLine+'</p>'
-      +'<p style="font-weight:700" id="sendStatus">Sending your work for checking…</p>'
-      +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
-      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
-      +'<div class="submitbar"><button class="btn btn-submit" type="button" disabled>Sending…</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
+      +'<p class="sending-line" id="sendStatus"><span class="sending-spinner" aria-hidden="true"></span>Sending your work for checking…</p>'
+      +'<div class="submitbar"><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
     wireCopyAndBack();
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
@@ -1145,7 +1452,7 @@ function submitLesson(){
       +'<p style="font-weight:600">Muse will check it, and your official progress will be saved after verification.</p>'
       +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+lesson.code+'</code><button class="copybtn" id="copyCodeBtn" type="button">Copy code</button></div>'
       +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact lesson later.</p>'
-      +'<div class="submitbar"><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
+      +'<div class="submitbar"><button class="btn btn-teal" id="retakeBtn" type="button">↻ Retake this set</button><button class="btn btn-ghost" id="againBtn" type="button">← Back to All Lessons</button></div>';
     wireCopyAndBack();
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
@@ -1424,13 +1731,13 @@ function submitPlacement(){
     return "Your starting spots: Math Level "+placementSession.mathLevel+", Reading Level "+placementSession.readLevel;
   }
   function renderPlacementSending(){
+    /* Sending state ONLY: headline, a plain sending line, and the back
+       button. No starting-spots score line, no code box, no disabled
+       Sending button — those belong to the success card. */
     placementResultBox.className="result show";
     placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_STUDENT.name+"! 🎉</h3>"
-      +'<p class="score">'+spotsLine()+'</p>'
-      +'<p style="font-weight:700" id="pSendStatus">Sending your placement for checking…</p>'
-      +'<div class="codebox"><span style="font-weight:800">Your code:</span><code>'+placementSession.code+'</code><button class="copybtn" id="pCopyCodeBtn" type="button">Copy code</button></div>'
-      +'<p style="font-weight:600;font-size:.9rem;margin:2px 0 0">This is your work&rsquo;s tag — a grown-up can use it to find this exact placement check later.</p>'
-      +'<div class="submitbar"><button class="btn btn-submit" type="button" disabled>Sending…</button><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>';
+      +'<p class="sending-line" id="pSendStatus"><span class="sending-spinner" aria-hidden="true"></span>Sending your work for checking…</p>'
+      +'<div class="submitbar"><button class="btn btn-ghost" id="pAgainBtn" type="button">← Back to All Lessons</button></div>';
     wirePlacementCopyAndBack();
     placementResultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
