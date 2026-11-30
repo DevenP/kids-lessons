@@ -1297,7 +1297,7 @@ function renderPlacement(){
   }
   html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, Siya…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
   html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit.</p><img id="pWorkPreview" alt="Photo of Siya&rsquo;s written work" /><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><button class="btn btn-ghost hidden" id="pPhotoRemove" type="button">Remove photo</button></div></div>';
-  html+='<div class="submitbar"><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
+  html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
   placementCard.innerHTML=html;
   var pb=document.getElementById("pPhotoBtn");
   if(pb)pb.addEventListener("click",function(){placementPhotoInput.value="";placementPhotoInput.click();});
@@ -1385,6 +1385,23 @@ function buildPlacementBackendPayload(scorePercent,answers,writing,photos){
 }
 function submitPlacement(){
   if(!placementSession||placementSession.graded)return;
+  /* Guard: an untouched placement is not a submission. Grading blanks as
+     "wrong" would (a) reveal every correct answer in the feedback below
+     to someone who never attempted a question, and (b) send a bogus 0%
+     placement to the tracker that locks in Level 1 starting spots.
+     Require at least one real attempt — a typed math answer, a picked
+     reading answer, or some writing — before anything is graded or sent. */
+  var attempted=0,ai,av;
+  for(ai=0;ai<PLACEMENT_MATH.length;ai++){av=document.getElementById("p-ans-"+ai);if(av&&String(av.value).trim())attempted++;}
+  for(ai=0;ai<PLACEMENT_READ.qs.length;ai++){if(placementSession.mcSel[ai]!==undefined)attempted++;}
+  var wbPre=document.getElementById("pWriteBox");
+  if(wbPre&&String(wbPre.value).trim())attempted++;
+  var errBox=document.getElementById("pSubmitError");
+  if(attempted===0){
+    if(errBox){errBox.className="feedback show no";errBox.textContent="Oops — it looks like you haven't answered anything yet! Try the questions first (guesses are totally okay), then tap Submit.";errBox.scrollIntoView({behavior:"smooth",block:"center"});}
+    return;
+  }
+  if(errBox){errBox.className="feedback";errBox.textContent="";}
   placementSession.graded=true;
   placementSession.elapsed=Math.floor((Date.now()-placementSession.startStamp)/1000);
   placementSession.code=makeCode();
@@ -1396,7 +1413,12 @@ function submitPlacement(){
     if(ok){mathCorrect++;band[Math.floor(i/4)]++;}
     answers.push({n:i+1,section:"math",question:PLACEMENT_MATH[i].q,given:given,correct:String(PLACEMENT_MATH[i].a),ok:ok});
     var fb=document.getElementById("p-fb-"+i);
-    if(fb){fb.className="feedback show "+(ok?"ok":"no");fb.textContent=ok?"✓ Correct!":"✗ Not quite — the answer is "+PLACEMENT_MATH[i].a+".";}
+    /* Placement feedback never prints the correct answer: this check can
+       be retaken, so revealing answers would let a blank or guessed run
+       harvest the whole key. Skipped questions are called out as skipped,
+       not marked wrong-with-the-answer. (Regular lessons still show the
+       answer — there it is teaching feedback on practice work.) */
+    if(fb){fb.className="feedback show "+(ok?"ok":"no");fb.textContent=ok?"✓ Correct!":(!String(given).trim()?"○ Skipped — you didn't answer this one.":"✗ Not quite — nice try!");}
     if(inp)inp.disabled=true;
   }
   var readCorrect=0;
@@ -1406,7 +1428,7 @@ function submitPlacement(){
     if(ok2)readCorrect++;
     answers.push({n:PLACEMENT_MATH.length+i+1,section:"reading",question:PLACEMENT_READ.qs[i].q,given:(sel===undefined?null:PLACEMENT_READ.qs[i].opts[sel]),correct:PLACEMENT_READ.qs[i].opts[PLACEMENT_READ.qs[i].a],ok:ok2});
     var fb2=document.getElementById("pr-fb-"+i);
-    if(fb2){fb2.className="feedback show "+(ok2?"ok":"no");fb2.textContent=ok2?"✓ Correct!":"✗ The correct answer is: "+PLACEMENT_READ.qs[i].opts[PLACEMENT_READ.qs[i].a];}
+    if(fb2){fb2.className="feedback show "+(ok2?"ok":"no");fb2.textContent=ok2?"✓ Correct!":(sel===undefined?"○ Skipped — you didn't pick an answer for this one.":"✗ Not quite — nice try!");}
   }
   document.querySelectorAll(".popt").forEach(function(b){b.disabled=true;});
   var wb=document.getElementById("pWriteBox");
