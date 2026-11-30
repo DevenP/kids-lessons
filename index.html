@@ -209,8 +209,8 @@
   <div id="homeView" class="hidden">
     <header class="tophead">
       <div class="kicker">3rd Grade · Math &amp; Reading/Writing</div>
-      <h1><span data-student-poss>Siya&rsquo;s</span> Lessons</h1>
-      <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Siya</span>!</p>
+      <h1><span data-student-poss>Student&rsquo;s</span> Lessons</h1>
+      <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip">⭐ Stars this visit: <b id="starCount">0</b></span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / 64</span>
@@ -240,7 +240,7 @@
       <p>Your work is sent for checking first. <b>Official progress is still saved only after Muse verifies it</b> — submitting doesn&rsquo;t instantly mark a set as mastered. If you close this page, today&rsquo;s stars on this screen reset; that&rsquo;s okay, your submitted work is already in the tracker. This device also remembers which skills you&rsquo;ve already learned, so next time you&rsquo;ll get a quick review instead of the full lesson again — that&rsquo;s just to save you time, not your official progress record.</p>
     </section>
 
-    <footer><span data-student-poss>Siya&rsquo;s</span> Lessons · Made for <span data-student-name>Siya</span>, age 9 · 3rd grade</footer>
+    <footer><span data-student-poss>Student&rsquo;s</span> Lessons · Made for <span data-student-name>Student</span> · 3rd grade</footer>
   </div>
 
   <!-- ============ LESSON VIEW ============ -->
@@ -1069,6 +1069,8 @@ function submitLesson(){
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderSuccess(){
+    var sbDone=document.getElementById("submitBtn");
+    if(sbDone)sbDone.textContent="Submit ✓";
     resultBox.className="result show";
     resultBox.innerHTML="<h3>"+headline+"</h3>"
       +'<p class="score">'+scoreLine+'</p>'
@@ -1081,6 +1083,8 @@ function submitLesson(){
     resultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderError(){
+    var sbDone=document.getElementById("submitBtn");
+    if(sbDone)sbDone.textContent="Submit ✓";
     resultBox.className="result show";
     resultBox.innerHTML="<h3>"+headline+"</h3>"
       +'<p class="score">'+scoreLine+'</p>'
@@ -1364,6 +1368,8 @@ function submitPlacement(){
     placementResultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderPlacementSuccess(){
+    var pSbDone=document.getElementById("pSubmitBtn");
+    if(pSbDone)pSbDone.textContent="Submit ✓";
     placementResultBox.className="result show";
     placementResultBox.innerHTML="<h3>All done! 🎉</h3>"
       +'<p class="score">'+spotsLine()+" — your grown-ups will see these too.</p>"
@@ -1375,6 +1381,8 @@ function submitPlacement(){
     placementResultBox.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderPlacementError(){
+    var pSbDone=document.getElementById("pSubmitBtn");
+    if(pSbDone)pSbDone.textContent="Submit ✓";
     placementResultBox.className="result show";
     placementResultBox.innerHTML="<h3>Great effort, "+ACTIVE_STUDENT.name+"! 🎉</h3>"
       +'<p class="score">'+spotsLine()+'</p>'
