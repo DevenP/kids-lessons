@@ -437,19 +437,22 @@ var SET_NAMES=["A","B","C","D","E","F"];
 /* Lesson content is NOT in this file any more — it lives in content
    packs loaded below (see PACK BINDING in the engine script). */
 function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
-/* Math levels now live in the g3-math content pack (packs/g3-math.js). */
-/* Reading levels now live in the g3-reading content pack (packs/g3-reading.js). */
+/* Math levels now live in the per-grade math content packs. */
+/* Reading levels now live in the per-grade reading content packs. */
 </script>
 <!-- ============ CONTENT PACKS ============
      Lesson data lives in the pack files, NOT in this engine file.
-     These tags load the artifact's served copies (assets/packs/).
-     Identical pack files also live in packs/ next to index.html for
-     the GitHub Pages deployment; if the assets copies ever fail, the
-     engine boot code retries from packs/ before giving up with a
-     friendly error. To add a grade: add a pack file, load it here,
-     and list it in the student config. -->
-<script src="packs/g3-math.js"></script>
-<script src="packs/g3-reading.js"></script>
+     There are NO static pack tags any more: at boot, the engine loads
+     exactly the packs named in the ACTIVE student's config (see
+     STUDENT_CONFIGS below) from the packs directory at runtime —
+     the artifact's served copies live at assets/packs/, and identical
+     pack files also live in packs/ next to index.html for the GitHub
+     Pages deployment; if the assets copy of a pack fails, the loader
+     retries from packs/ before giving up with a friendly error.
+     Nothing renders until the active student's packs are loaded and
+     bound — the loading gate covers the whole load. To add a grade:
+     add its pack files (exporting window.PACK_<GRADE>_<SUBJECT>) and
+     list them in that student's config. -->
 <script>
 "use strict";
 /* ================= STUDENT CONFIG + CONTENT PACK BINDING =================
@@ -464,7 +467,8 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
    tracker can separate students. */
 window.STUDENT_CONFIGS={
   "cwvfqyo1fu17zt":{name:"Siya",packs:["g3-math","g3-reading"],codePrefix:"SIYA",pronouns:{she:"she",her:"her"},setsPerLevel:6},
-  "gtu7h6j48gyqlm13":{name:"Alisha",packs:["g3-math","g3-reading"],codePrefix:"ALISHA",pronouns:{she:"she",her:"her"},setsPerLevel:6}
+  "gtu7h6j48gyqlm13":{name:"Alisha",packs:["g3-math","g3-reading"],codePrefix:"ALISHA",pronouns:{she:"she",her:"her"},setsPerLevel:6},
+  "hr9k2mz8v4xq7t1w":{name:"Hriti",packs:["g5-math","g5-reading"],codePrefix:"HRITI",pronouns:{she:"she",her:"her"},setsPerLevel:6}
 };
 /* Kept only for the on-device legacy-storage migration in readStore():
    Siya's pre-refactor device data lives under un-namespaced keys and is
@@ -579,22 +583,58 @@ function writeStore(base,val){
     if(window.localStorage)window.localStorage.setItem(namespacedKey(base),val);
   }catch(e){/* storage blocked/unavailable — in-memory state still works */}
 }
-/* Content-pack data, bound at boot from the pack files loaded above.
-   The engine code below keeps using these familiar names; the data
-   itself lives only in the packs. */
+/* Content-pack data, bound at boot from the ACTIVE student's packs.
+   The engine loads exactly the packs named in the active student's
+   config at runtime (see loadStudentPacks in boot) and only then
+   binds and renders. The engine code below keeps using these familiar
+   names; the data itself lives only in the packs — including ALL
+   placement content: each math pack exports its placement math
+   questions (12, in 3 bands of 4) as "placement", and each reading
+   pack exports its placement passage / questions / writing prompt as
+   "placement", so the placement check always runs from the active
+   student's own packs. */
+/* Pack files export a single global per pack, following the pattern
+   window.PACK_<ID> with the pack id uppercased and "-" → "_":
+   "g3-math" → PACK_G3_MATH, "g5-reading" → PACK_G5_READING. */
+function packGlobalName(packId){
+  return "PACK_"+String(packId||"").toUpperCase().replace(/-/g,"_");
+}
+/* Resolve the loaded pack object for a subject ("math" / "reading")
+   from the ACTIVE student's pack list: first by the "-math" /
+   "-reading" suffix in the pack name, then by the pack's own
+   "subject" field. Returns null when that subject's pack is not
+   loaded (yet) or not part of the student's config. */
+function resolvePack(subject){
+  if(!ACTIVE_STUDENT||!ACTIVE_STUDENT.packs)return null;
+  var i,packId,g;
+  for(i=0;i<ACTIVE_STUDENT.packs.length;i++){
+    packId=String(ACTIVE_STUDENT.packs[i]||"");
+    if(packId.split("-").pop()===subject){
+      g=window[packGlobalName(packId)];
+      if(g)return g;
+    }
+  }
+  for(i=0;i<ACTIVE_STUDENT.packs.length;i++){
+    g=window[packGlobalName(ACTIVE_STUDENT.packs[i])];
+    if(g&&g.subject===subject)return g;
+  }
+  return null;
+}
 var MATH_LEVELS=[],READ_LEVELS=[],MATH_TEACH=[],READ_SKILLS=[],READ_VOCAB=[],PLACEMENT_MATH=[],PLACEMENT_READ={passage:"",qs:[],prompt:""};
 function packsReady(){
-  return !!(window.PACK_G3_MATH&&window.PACK_G3_READING&&window.PACK_G3_MATH.levels&&window.PACK_G3_READING.levels);
+  var m=resolvePack("math"),r=resolvePack("reading");
+  return !!(m&&r&&m.levels&&r.levels);
 }
 function bindPacks(){
   if(!packsReady())return false;
-  MATH_LEVELS=window.PACK_G3_MATH.levels;
-  MATH_TEACH=window.PACK_G3_MATH.teach;
-  PLACEMENT_MATH=window.PACK_G3_MATH.placement;
-  READ_LEVELS=window.PACK_G3_READING.levels;
-  READ_SKILLS=window.PACK_G3_READING.skills;
-  READ_VOCAB=window.PACK_G3_READING.vocab;
-  PLACEMENT_READ=window.PACK_G3_READING.placement;
+  var m=resolvePack("math"),r=resolvePack("reading");
+  MATH_LEVELS=m.levels;
+  MATH_TEACH=m.teach||[];
+  PLACEMENT_MATH=m.placement||[];
+  READ_LEVELS=r.levels;
+  READ_SKILLS=r.skills||[];
+  READ_VOCAB=r.vocab||[];
+  PLACEMENT_READ=r.placement||{passage:"",qs:[],prompt:""};
   return true;
 }
 function loadPackScript(src){
@@ -602,6 +642,38 @@ function loadPackScript(src){
     var s=document.createElement("script");
     s.src=src;s.onload=function(){resolve();};s.onerror=function(){reject(new Error("pack failed: "+src));};
     document.head.appendChild(s);
+  });
+}
+/* Load ONE pack by id: the artifact's served copy (assets/packs/)
+   first, then the copy next to index.html (packs/, the GitHub Pages
+   layout). Resolves true only when the pack's global actually exists
+   afterwards — a 404 or a file that exports the wrong global counts
+   as a failed load. */
+function loadOnePack(packId){
+  var gname=packGlobalName(packId);
+  if(window[gname])return Promise.resolve(true);
+  return loadPackScript("assets/packs/"+packId+".js").catch(function(){})
+    .then(function(){
+      if(window[gname])return true;
+      return loadPackScript("packs/"+packId+".js").catch(function(){}).then(function(){return !!window[gname];});
+    });
+}
+/* Load every pack named in the active student's config, in config
+   order, then bind them. Resolves true only when all of the
+   student's packs loaded AND bound; false otherwise (boot then
+   shows the friendly pack error — never a half-rendered page). */
+function loadStudentPacks(){
+  if(!ACTIVE_STUDENT||!ACTIVE_STUDENT.packs||!ACTIVE_STUDENT.packs.length)return Promise.resolve(false);
+  var chain=Promise.resolve(true);
+  ACTIVE_STUDENT.packs.forEach(function(packId){
+    chain=chain.then(function(ok){
+      if(!ok)return false;
+      return loadOnePack(packId);
+    });
+  });
+  return chain.then(function(ok){
+    if(!ok)return false;
+    return bindPacks();
   });
 }
 function gradeLabelForPacks(packs){
@@ -679,6 +751,16 @@ function showLinkRequired(){
   var notice=document.getElementById("linkRequired");
   if(notice)notice.classList.remove("hidden");
 }
+function finishBoot(){
+  /* Packs are bound — only NOW does the loading gate lift and the
+     home view render, so the student never sees a half-loaded page. */
+  var gate=document.getElementById("linkGate");
+  if(gate)gate.classList.add("hidden");
+  var hv=document.getElementById("homeView");
+  if(hv)hv.classList.remove("hidden");
+  renderHome();
+  fetchVerifiedProgress();
+}
 function boot(){
   if(!HAS_VALID_STUDENT||!ACTIVE_STUDENT){showLinkRequired();return;}
   /* Delete the obsolete on-device profile stores (placement, learned,
@@ -686,15 +768,15 @@ function boot(){
      only now, and only unfinished drafts remain in localStorage. */
   cleanupObsoleteStores();
   applyStudentName();
-  var gate=document.getElementById("linkGate");
-  if(gate)gate.classList.add("hidden");
-  var hv=document.getElementById("homeView");
-  if(hv)hv.classList.remove("hidden");
-  if(bindPacks()){renderHome();fetchVerifiedProgress();return;}
-  /* Fallback layout: packs/ next to index.html (the GitHub Pages repo). */
-  loadPackScript("packs/g3-math.js").catch(function(){})
-    .then(function(){return loadPackScript("packs/g3-reading.js").catch(function(){});})
-    .then(function(){if(bindPacks()){renderHome();fetchVerifiedProgress();}else{showPackError();}});
+  /* The loading gate (visible since first paint) stays up while the
+     ACTIVE student's packs load from the packs directory — the page
+     renders only once they are loaded and bound. If any pack fails
+     to load, the gate gives way to the friendly pack error instead;
+     the home view is never shown half-rendered. */
+  if(bindPacks()){finishBoot();return;}
+  loadStudentPacks().then(function(ok){
+    if(ok){finishBoot();}else{showPackError();}
+  }).catch(function(){showPackError();});
 }
 
 /* ================= App state =================
@@ -1817,9 +1899,9 @@ function renderProgressPanel(){
    Step 1 Learn · Step 2 Watch · Step 3 Try Together · Step 4 Timed Set.
    Math: one teaching pack per level (the skill that level introduces).
    Reading: one skill pack per level + vocabulary per set. */
-/* Math teaching packs now live in the g3-math content pack. */
-/* Reading skill packs now live in the g3-reading content pack. */
-/* Vocabulary now lives in the g3-reading content pack. */
+/* Math teaching packs now live in the per-grade math content packs. */
+/* Reading skill packs now live in the per-grade reading content packs. */
+/* Vocabulary now lives in the per-grade reading content packs. */
 function getTeach(){
   if(lesson.subject==="math"){
     var t=MATH_TEACH[lesson.li];
@@ -2453,8 +2535,8 @@ function submitLesson(){
    with lesson_id "PLACEMENT". Official progress lives in the tracker;
    the starting estimates are derived from the tracker's record of this
    placement on every load — nothing about them is saved on the device. */
-/* Placement math questions now live in the g3-math content pack. */
-/* Placement reading passage/questions now live in the g3-reading content pack. */
+/* Placement math questions live in the active student's math pack. */
+/* Placement reading passage/questions live in the active student's reading pack. */
 function placementMathStart(b1,b2,b3){
   /* Highest level with at least 3 of 4 in its band AND in every band below
      it; minimum Level 1, maximum Level 3. */
