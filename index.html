@@ -124,6 +124,38 @@
      the child actually finished. Still tappable for practice. */
   .setbtn.placed{background:var(--teal-soft);border-color:var(--teal);border-style:dashed}
   .setbtn.placed small{color:var(--teal-dark)}
+  /* REPEAT verdict: the checker asked for a redo, so the set shows
+     "Try again" in coral — overriding the done/placed styling in
+     every student display until a new attempt is sent in. */
+  .setbtn.redo{background:var(--bad-soft);border-color:var(--bad)}
+  .setbtn.redo small{color:var(--bad)}
+  /* Frontier lock: the next set in the current level stays locked
+     until the one before it is passed (or sent in and waiting). */
+  .setbtn.locked{opacity:.55;border-style:dashed;background:var(--card)}
+  .setbtn.locked small{color:var(--ink-soft)}
+  /* Placed / fully-finished levels below the current one are demoted
+     (smaller, muted) so the current level is the loudest element. */
+  .level.past{opacity:.78;background:var(--card2)}
+  .level.past .level-toggle-title{font-size:1rem}
+  .mapdot.redo{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+  /* Today redo card: checked work that needs another try sits ahead
+     of new work, warm-toned rather than alarming. */
+  .today.redo-card{background:var(--sun-soft);color:var(--ink);border:2px solid var(--sun)}
+  .today.redo-card .kicker{color:#8a5b00}
+  @media (prefers-color-scheme: dark){.today.redo-card .kicker{color:var(--sun)}}
+  .today.redo-card p{color:var(--ink-soft)}
+  .redo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .redo-row p{flex:1;min-width:200px;margin:0;color:var(--ink);font-weight:700}
+  /* Demoted per-subject start on Today cards: a quiet link under the
+     guided card's one big button, never a competing button. */
+  .alt-start-link{background:none;border:none;color:#ffe1a1;text-decoration:underline;text-underline-offset:3px;font-weight:800;font-size:.95rem;padding:6px 2px;min-height:44px}
+  /* Gentle pre-submit prompts (unanswered / writing / fast reading /
+     missing photo): a warm panel above the Submit button with a
+     primary "go back and fix it" action and a send-anyway secondary.
+     Never a hard dead-end. */
+  .submit-prompt{background:var(--sun-soft);border:1.5px solid var(--sun);border-radius:14px;padding:14px 16px}
+  .submit-prompt p{margin:0 0 10px;font-weight:700}
+  .submit-prompt .btnrow{display:flex;gap:8px;flex-wrap:wrap}
   /* Lesson view */
   .lesson-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
   .backbtn{background:var(--card);border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:800;min-height:44px}
@@ -354,6 +386,7 @@
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
+        <span class="statchip hidden" id="progressLoadingChip">⏳ Loading your progress…</span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
     </header>
@@ -370,6 +403,17 @@
           <h3>📬 How submitting works</h3>
           <p>When you finish a lesson, tap the big <b>Submit ✓</b> button. One tap grades your work and sends your answers, your time, your writing, and your show-your-work photo (if you added one) for checking — with a short code like <b data-student-code>CODE-HXJ5</b> so it can be matched up when it&rsquo;s checked.</p>
           <p>Your work is sent for checking first. <b>Official progress is still saved only after it&rsquo;s checked</b> — submitting doesn&rsquo;t instantly mark a set as mastered. The stars you earn are saved to your profile once your work is checked — they add up over time, and they&rsquo;re the same on any device you use. Stars from work that&rsquo;s still waiting to be checked show as pending until they&rsquo;re added to your total. Your placement, your progress, and which skills you&rsquo;ve already learned are all saved to your profile, so they follow you on any device you use — next time a skill you&rsquo;ve learned will open with a quick review instead of the full lesson again. The only thing kept on one device is a lesson you&rsquo;ve started but not finished: that draft stays on the device where you started it.</p>
+        </section>
+        <!-- Placement retake control lives here, with the other
+             grown-up material — not on the child's placement-done
+             card. Shown only once placement is confirmed (renderHome
+             toggles it); the confirm panel explains that a retake
+             replaces the current starting estimate. -->
+        <section class="note hidden" id="grownupsRetake">
+          <h3>🔁 Placement retake</h3>
+          <p>If the Placement Check needs to be run again — a bad day, a rushed first try — a grown-up can allow a retake here. The child&rsquo;s starting spots stay as they are until a new placement is submitted and checked.</p>
+          <button class="btn btn-ghost" id="placementRetakeLink" type="button">Allow a placement retake</button>
+          <div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText" style="margin:12px 0 0"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake starts a fresh Placement Check. When the new placement is submitted, it replaces the current starting estimate — the newest placement is the one that counts.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>
         </section>
       </div>
     </div>
@@ -955,7 +999,7 @@ function restoreCurrentDraft(){
    placement card shows a neutral checking state), "done" once the
    tracker answered, "failed" when it could not be reached (placement
    is then treated as not confirmed — the Start card shows). */
-var state={stars:0,done:{},learned:{},tab:"today",levelOpen:{},placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null,submittedToday:{}};
+var state={stars:0,done:{},learned:{},tab:"today",levelOpen:{},placement:null,serverAttempts:{},sessionAttempts:{},profileFetchStatus:"pending",verifiedLoaded:false,verifiedDone:{},verifiedRepeat:{},verifiedMasteredTotal:0,verifiedTargets:{},verifiedFetchStarted:false,verifiedHasProgress:false,verifiedProgressBySubject:{},verifiedPlacementEvidence:false,serverPlacementDone:false,bankedStars:null,bankedByLesson:null,submittedToday:{}};
 var lesson=null; /* {subject, levelIdx, setIdx, questions, mcAnswers, startTime, timerId, elapsed, photos:[{dataUrl,name}], graded} */
 var placementSession=null; /* {mcSel, photos:[{dataUrl,name}], code, graded, startStamp, elapsed, backendPayload, payload} */
 /* Show-your-work photos: up to this many pages per submission, in both
@@ -1291,7 +1335,7 @@ function applyVerifiedProgress(data){
   var progRows=data.progress||data.Progress||[];
   var resRows=data.results||data.Results||[];
   if(!Array.isArray(progRows)||!Array.isArray(resRows))return false;
-  var doneMap={},targets={},masteredTotal=0,progressBySubject={};
+  var doneMap={},repeatMap={},targets={},masteredTotal=0,progressBySubject={};
   var matchedProg=progRows.filter(function(r){
     return Array.isArray(r)&&String(r[5]==null?"":r[5]).trim()===ACTIVE_STUDENT_ID;
   });
@@ -1351,17 +1395,34 @@ function applyVerifiedProgress(data){
   });
   matchedRes.forEach(function(r){
     var verdict=String(r[2]==null?"":r[2]).toUpperCase();
-    if(verdict.indexOf("PASS")<0)return;
+    var isPass=verdict.indexOf("PASS")>-1;
+    var isRepeat=!isPass&&verdict.indexOf("REPEAT")>-1;
+    if(!isPass&&!isRepeat)return;
     var sb=subByCode[String(r[0]==null?"":r[0])];
+    var sbKey=null;
     if(sb){
       var sSubject=verifiedSubjectOf(sb.lesson_id||sb.subject||"");
       var sLi=verifiedLevelOf(sb.level);
       var sSi=verifiedSetOf(sb.set);
       if(!sLi&&sb.lesson_id){var lm2=String(sb.lesson_id).match(/L(\d+)/i);if(lm2)sLi=parseInt(lm2[1],10);}
       if(sSubject&&sLi!==null&&sLi>=1&&sSi!==null){
-        doneMap[doneKey(sSubject,sLi-1,sSi)]=true;
-        return;
+        sbKey=doneKey(sSubject,sLi-1,sSi);
       }
+    }
+    /* REPEAT verdicts are recorded per set (rows are processed in
+       feed order, so the LATEST verdict for a set wins: a later PASS
+       clears an earlier REPEAT and vice versa). A set whose latest
+       verdict is REPEAT displays as "Try again" everywhere on this
+       page — overriding its placed/finished display — until a new
+       attempt is submitted. */
+    if(isRepeat){
+      if(sbKey)repeatMap[sbKey]=true;
+      return;
+    }
+    if(sbKey){
+      doneMap[sbKey]=true;
+      delete repeatMap[sbKey];
+      return;
     }
     var nt=parseNextLessonTarget(r[5]);
     if(nt){
@@ -1373,6 +1434,7 @@ function applyVerifiedProgress(data){
     }
   });
   state.verifiedDone=doneMap;
+  state.verifiedRepeat=repeatMap;
   state.verifiedTargets=targets;
   state.verifiedMasteredTotal=masteredTotal;
   state.verifiedProgressBySubject=progressBySubject;
@@ -1522,37 +1584,18 @@ function renderPlacementBanner(){
   var host=document.getElementById("placementBanner");
   if(!host)return;
   if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
-    /* The verified fetch is still in flight: show a neutral checking
-       state — never a placement answer from anywhere else. */
-    host.innerHTML='<section class="placement-card"><div class="kicker">🌟 Start Here</div><h2>Placement Check</h2><p class="sending-line"><span class="sending-spinner" aria-hidden="true"></span>Checking your profile…</p></section>';
+    /* The verified fetch is still in flight: a compact loading note
+       only — the rest of the page (levels, sets, names) is already
+       rendered from the local packs, and stars/progress fill in when
+       the fetch lands. Never a placement answer from anywhere else. */
+    host.innerHTML='<div class="waiting-note" style="margin-top:18px">⏳ Loading your progress… your stars and starting spots pop in as soon as they arrive.</div>';
     return;
   }
   if(state.placement||state.serverPlacementDone){
-    host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span><a href="#" class="textlink" id="placementRetakeLink">Grown-ups: allow a retake</a></div>'
-      +'<div class="placement-confirm hidden" id="placementRetakeConfirm" role="alertdialog" aria-labelledby="placementRetakeConfirmText"><p id="placementRetakeConfirmText"><b>Allow a placement retake?</b> A retake starts a fresh Placement Check. When the new placement is submitted, it replaces the current starting estimate — the newest placement is the one that counts.</p><div class="btnrow"><button class="btn btn-teal" id="placementRetakeYes" type="button">Yes — allow a retake</button><button class="btn btn-ghost" id="placementRetakeCancel" type="button">Cancel</button></div></div>';
-    var rl=document.getElementById("placementRetakeLink");
-    if(rl)rl.addEventListener("click",function(ev){
-      ev.preventDefault();
-      /* In-page confirmation (native browser dialogs do not work
-         inside the app shell): explain that a retake replaces the
-         current starting estimate, and only reopen on confirmation. */
-      var panel=document.getElementById("placementRetakeConfirm");
-      if(panel){panel.classList.remove("hidden");panel.scrollIntoView({behavior:"smooth",block:"center"});}
-    });
-    var cancelBtn=document.getElementById("placementRetakeCancel");
-    if(cancelBtn)cancelBtn.addEventListener("click",function(){
-      var panel=document.getElementById("placementRetakeConfirm");
-      if(panel)panel.classList.add("hidden");
-    });
-    var yesBtn=document.getElementById("placementRetakeYes");
-    if(yesBtn)yesBtn.addEventListener("click",function(){
-      /* A retake is just a NEW placement: start a fresh session and
-         let its submission supersede the old one in the tracker (the
-         newest PLACEMENT submission is the one the page reads). No
-         local state is cleared or consulted — if this retake is never
-         submitted, the tracker's existing placement still stands. */
-      startPlacement();
-    });
+    /* The grown-ups retake control used to sit on this card; it now
+       lives in the For grown-ups section at the bottom of Today
+       (see wireGrownupsRetake). The child's card just confirms. */
+    host.innerHTML='<div class="placement-done"><span>Placement done ✓ — your starting spots are set</span></div>';
   }else{
     host.innerHTML='<section class="placement-card"><div class="kicker">🌟 Start Here</div><h2>Placement Check</h2><p>A few quick questions so your lessons start at just the right spot. Not a test! Just do your best — this just helps pick your starting spot.</p><button class="btn btn-sun" id="placementStartBtn" type="button">🌟 Start the Placement Check</button></section>';
     var sb=document.getElementById("placementStartBtn");
@@ -1633,20 +1676,139 @@ function pendingSessionStars(){
   });
   return total;
 }
+/* ================= REPEAT verdicts (student display) =================
+   A set is "redo pending" when its latest checked verdict is REPEAT
+   and no newer attempt has been sent in this visit. While pending,
+   the REPEAT overrides the set's placed/finished display everywhere
+   (level list, progress map, level summaries) and the set gets a
+   redo slot on the Today tab ahead of new work. */
+function isRepeatPending(key){
+  return !!(state.verifiedRepeat&&state.verifiedRepeat[key]&&!state.done[key]);
+}
+function levelRedoCount(subject,li){
+  var n=0;
+  for(var si=0;si<levelSetCount(subject,li);si++)if(isRepeatPending(doneKey(subject,li,si)))n++;
+  return n;
+}
+function subjectRedoCount(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var n=0;
+  levels.forEach(function(lv,li){n+=levelRedoCount(subject,li);});
+  return n;
+}
+function redoSets(){
+  var out=[];
+  ["math","read"].forEach(function(subject){
+    var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+    levels.forEach(function(lv,li){
+      for(var si=0;si<levelSetCount(subject,li);si++){
+        if(isRepeatPending(doneKey(subject,li,si)))out.push({subject:subject,li:li,si:si});
+      }
+    });
+  });
+  return out;
+}
+/* ================= Star split: level vs practice =================
+   Display-only split of the SAME banked/session totals (the grand
+   total semantics never change): stars banked from sets at or after
+   the child's placement start for that subject are "level stars";
+   stars banked from placed/review sets below the start are
+   "practice stars". With no placement on record, every star is a
+   level star. Derived client-side from the by_lesson map (or from
+   this visit's per-set entries when the tracker sent no stars). */
+function starClassFor(subject,li,si){
+  var start=placementStartLevel(subject);
+  if(start===null)return "level";
+  return li>=start-1?"level":"practice";
+}
+function bankedStarSplit(){
+  if(!state.bankedByLesson)return null;
+  var level=0,practice=0;
+  Object.keys(state.bankedByLesson).forEach(function(id){
+    var key=lessonIdToSetKey(id);
+    if(!key)return;
+    var parts=key.split("-");
+    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=state.bankedByLesson[id];
+    else practice+=state.bankedByLesson[id];
+  });
+  return {level:level,practice:practice};
+}
+function sessionStarSplit(){
+  var level=0,practice=0;
+  Object.keys(state.done).forEach(function(k){
+    var e=state.done[k];
+    if(!e)return;
+    var parts=k.split("-");
+    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=(e.stars||0);
+    else practice+=(e.stars||0);
+  });
+  return {level:level,practice:practice};
+}
+function subjectStarSplit(subject){
+  var level=0,practice=0,any=false;
+  if(state.bankedByLesson){
+    var prefix=subject==="math"?"math-":"reading-";
+    Object.keys(state.bankedByLesson).forEach(function(id){
+      if(id.indexOf(prefix)!==0)return;
+      var key=lessonIdToSetKey(id);
+      if(!key)return;
+      any=true;
+      var parts=key.split("-");
+      if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=state.bankedByLesson[id];
+      else practice+=state.bankedByLesson[id];
+    });
+    return any?{level:level,practice:practice}:null;
+  }
+  Object.keys(state.done).forEach(function(k){
+    if(k.indexOf(subject+"-")!==0)return;
+    var e=state.done[k];
+    if(!e)return;
+    any=true;
+    var parts=k.split("-");
+    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=(e.stars||0);
+    else practice+=(e.stars||0);
+  });
+  return any?{level:level,practice:practice}:null;
+}
+function setWord(n){return n===1?"set":"sets";}
+/* The split used by the header / progress displays: the banked
+   split when its parts add up to the banked total; otherwise the
+   whole total counts as level stars (a backend that sends a total
+   without a usable by_lesson map must never under-report). */
+function starSplitTotals(){
+  if(typeof state.bankedStars==="number"){
+    var sp=bankedStarSplit();
+    if(sp&&(sp.level+sp.practice)===state.bankedStars)return sp;
+    return {level:state.bankedStars,practice:0};
+  }
+  return sessionStarSplit();
+}
 function renderHome(){
   /* Stars pill: with banked stars loaded from the tracker, show the
      LIFETIME total, with this visit's not-yet-checked stars appended
      as a pending hint. Without them (fetch failed / older backend),
-     keep the original visit-only label exactly as before. */
+     keep the original visit-only label exactly as before. The total
+     is split for display into level stars (the headline) and
+     practice stars (a secondary count) — see the star-split helpers. */
   var chip=document.getElementById("starsChip");
   if(chip){
     if(typeof state.bankedStars==="number"){
+      var bSplit=starSplitTotals();
       var pending=pendingSessionStars();
-      chip.innerHTML="⭐ Stars: <b>"+state.bankedStars+"</b>"+(pending>0?" (+"+pending+" waiting for checking)":"");
+      chip.innerHTML="⭐ Stars: <b>"+(bSplit?bSplit.level:state.bankedStars)+"</b>"
+        +(bSplit&&bSplit.practice>0?" · 🔁 Practice stars: <b>"+bSplit.practice+"</b>":"")
+        +(pending>0?" (+"+pending+" waiting for checking)":"");
     }else{
-      chip.innerHTML='⭐ Stars this visit: <b>'+state.stars+"</b>";
+      var sSplit=sessionStarSplit();
+      chip.innerHTML="⭐ Stars this visit: <b>"+sSplit.level+"</b>"
+        +(sSplit.practice>0?" · 🔁 Practice stars: <b>"+sSplit.practice+"</b>":"");
     }
   }
+  /* While the verified fetch is still in flight, a small inline chip
+     says progress is loading; the page itself (levels, sets, names)
+     is already rendered from the local packs and config. */
+  var loadChip=document.getElementById("progressLoadingChip");
+  if(loadChip)loadChip.classList.toggle("hidden",state.profileFetchStatus!=="pending");
   /* Sets finished: verified mastered total when the tracker fetch
      succeeded, otherwise this visit's count — with placement credit
      split OUT of the finished number and shown separately as
@@ -1669,7 +1831,46 @@ function renderHome(){
   var readHost=document.getElementById("readLevels");
   if(readHost){readHost.innerHTML="";READ_LEVELS.forEach(function(lv,li){readHost.appendChild(levelSection("read",lv,li));});}
   renderProgressPanel();
+  wireGrownupsRetake();
   applyActiveTab();
+}
+/* The placement-retake control lives in the For grown-ups section at
+   the bottom of the Today tab (moved off the child's placement-done
+   card). The section is only visible once placement is confirmed;
+   its buttons are wired once — the markup is static HTML. */
+function wireGrownupsRetake(){
+  var note=document.getElementById("grownupsRetake");
+  if(note){
+    var show=(state.profileFetchStatus!=="pending")&&!!(state.placement||state.serverPlacementDone);
+    note.classList.toggle("hidden",!show);
+  }
+  var link=document.getElementById("placementRetakeLink");
+  if(link&&!link.getAttribute("data-wired")){
+    link.setAttribute("data-wired","1");
+    link.addEventListener("click",function(){
+      /* In-page confirmation (native browser dialogs do not work
+         inside the app shell): explain that a retake replaces the
+         current starting estimate, and only reopen on confirmation. */
+      var panel=document.getElementById("placementRetakeConfirm");
+      if(panel){panel.classList.remove("hidden");panel.scrollIntoView({behavior:"smooth",block:"center"});}
+    });
+    var cancelBtn=document.getElementById("placementRetakeCancel");
+    if(cancelBtn)cancelBtn.addEventListener("click",function(){
+      var panel=document.getElementById("placementRetakeConfirm");
+      if(panel)panel.classList.add("hidden");
+    });
+    var yesBtn=document.getElementById("placementRetakeYes");
+    if(yesBtn)yesBtn.addEventListener("click",function(){
+      var panel=document.getElementById("placementRetakeConfirm");
+      if(panel)panel.classList.add("hidden");
+      /* A retake is just a NEW placement: start a fresh session and
+         let its submission supersede the old one in the tracker (the
+         newest PLACEMENT submission is the one the page reads). No
+         local state is cleared or consulted — if this retake is never
+         submitted, the tracker's existing placement still stands. */
+      startPlacement();
+    });
+  }
 }
 /* ================= Tab navigation =================
    state.tab is the active app tab ("today" | "math" | "read" |
@@ -1764,6 +1965,27 @@ function guidedNextTarget(targets){
   }
   return null;
 }
+/* The Today redo slot: every set whose latest checked verdict is
+   REPEAT gets a card AHEAD of new work, so a redo is the first thing
+   the child is steered to — not buried in a level list. Redo starts
+   bypass the placed-set gate (this is required work, not practice). */
+function redoCardHtml(){
+  var redos=redoSets();
+  if(!redos.length)return "";
+  var rows=redos.map(function(r){
+    var name=r.subject==="math"?"Math":"Reading &amp; Writing";
+    var title=r.subject==="math"?MATH_LEVELS[r.li].title:READ_LEVELS[r.li].sets[r.si].name;
+    return '<div class="redo-row"><p>'+name+' · Level '+(r.li+1)+' · Set '+SET_NAMES[r.si]+' — '+esc(title)+'</p><button class="btn btn-teal" type="button" data-redo-subject="'+r.subject+'" data-redo-level="'+r.li+'" data-redo-set="'+r.si+'">↻ Redo this set</button></div>';
+  }).join("");
+  return '<section class="today redo-card"><div class="kicker">↻ Checked work</div><h2>'+(redos.length===1?"One set to redo":"Sets to redo")+'</h2><p>Your checker looked at '+(redos.length===1?"this set":"these sets")+' and asked for another try. Redo '+(redos.length===1?"it":"them")+' first — you can do it!</p>'+rows+'</section>';
+}
+function wireRedoButtons(host){
+  host.querySelectorAll("[data-redo-subject]").forEach(function(b){
+    b.addEventListener("click",function(){
+      startLesson(b.getAttribute("data-redo-subject"),parseInt(b.getAttribute("data-redo-level"),10),parseInt(b.getAttribute("data-redo-set"),10),{skipGate:true});
+    });
+  });
+}
 function renderGuidedFlow(){
   var host=document.getElementById("guidedFlow");
   if(!host)return;
@@ -1778,15 +2000,19 @@ function renderGuidedFlow(){
     return;
   }
   var targets=computeStartTargets();
+  var redoHtml=redoCardHtml();
   if(guidedAllDoneToday(targets)){
     var hasBanked=typeof state.bankedStars==="number";
-    var starTotal=hasBanked?state.bankedStars:state.stars;
-    host.innerHTML='<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b></p></section>';
+    var gSplit=starSplitTotals();
+    var starTotal=gSplit.level;
+    host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b>'+(gSplit&&gSplit.practice>0?' · 🔁 Practice stars: <b>'+gSplit.practice+'</b>':"")+'</p></section>';
+    wireRedoButtons(host);
     return;
   }
   var t=guidedNextTarget(targets);
-  if(!t){host.innerHTML="";return;}
-  host.innerHTML='<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>Up next: '+esc(startTargetLabel(t))+'</h2><p>One tap starts your next lesson — Math first, then Reading &amp; Writing.</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button></section>';
+  if(!t){host.innerHTML=redoHtml;wireRedoButtons(host);return;}
+  host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>Up next: '+esc(startTargetLabel(t))+'</h2><p>One tap starts your next lesson — Math first, then Reading &amp; Writing.</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button></section>';
+  wireRedoButtons(host);
   var b=document.getElementById("guidedStartBtn");
   if(b)b.addEventListener("click",function(){startLesson(t.subject,t.li,t.si);});
 }
@@ -1818,7 +2044,15 @@ function todayCardHtml(subject,t){
     return '<section class="today"><div class="kicker">'+kicker+'</div><h2>All finished! 🎉</h2><p>Every '+(isMath?"math":"reading &amp; writing")+' set is complete. Amazing work, '+esc(ACTIVE_STUDENT.name)+'!</p></section>';
   }
   var sub=isMath?MATH_LEVELS[t.li].sub:READ_LEVELS[t.li].sub;
-  return '<section class="today"><div class="kicker">'+kicker+'</div><h2>'+esc(startTargetLabel(t))+'</h2><p>'+esc(sub)+' New sets start with a short Learn First lesson, then the timed set — try to beat your best time!</p><button class="btn btn-sun" type="button" data-start-subject="'+subject+'">▶ Start this lesson</button></section>';
+  /* Math keeps its beat-your-best-time framing; Reading & Writing
+     does not — reading is not a speed game, so its card carries a
+     soft time target instead. The start action here is a quiet link:
+     the guided card's big button above is the one primary action on
+     this tab, and these cards must not compete with it. */
+  var pacing=isMath
+    ?'New sets start with a short Learn First lesson, then the timed set — try to beat your best time!'
+    :'New sets start with a short Learn First lesson, then the reading set. Take your time — about 3–4 minutes — and enjoy the story!';
+  return '<section class="today"><div class="kicker">'+kicker+'</div><h2>'+esc(startTargetLabel(t))+'</h2><p>'+esc(sub)+' '+pacing+'</p><p style="margin:0"><button type="button" class="alt-start-link" data-start-subject="'+subject+'">or start with '+(isMath?"Math":"Reading &amp; Writing")+' →</button></p></section>';
 }
 /* The set-button grid for one level — identical markup and behavior
    to the pre-tab level cards (Learn First label on first encounter,
@@ -1845,7 +2079,24 @@ function setsHtmlFor(subject,li){
     var banked=bankedStarsFor(subject,li,si);
     var placed=!done&&vDone&&isPlacedSet(subject,li,si);
     var vLabel=placed?"⏭ Placed":((banked&&banked>0)?"✓ "+banked+" ⭐ · Completed":"✓ Completed");
-    setsHtml+='<button class="setbtn'+(placed?" placed":((done||vDone)?" done":""))+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel)))+'</small></button>';
+    /* A REPEAT verdict overrides the placed/finished display for
+       this set: it shows "Try again" until a new attempt is sent. */
+    var redo=isRepeatPending(doneKey(subject,li,si));
+    /* Frontier lock: within the current level only, set N+1 stays
+       locked until set N has a verified PASS — except when set N
+       has a submission still waiting to be checked (sent this visit,
+       or in the tracker's attempt history with no verdict yet), so
+       checking lag never stalls the child. A REPEAT on set N is a
+       verdict, not a wait: set N+1 stays locked behind the redo. */
+    var locked=false;
+    if(!redo&&subjectStart&&li===subjectStart.li&&si>0){
+      var prevKey=doneKey(subject,li,si-1);
+      var prevOk=isVerifiedMastered(prevKey)||!!state.done[prevKey]
+        ||(submittedAttemptCount(subject,li,si-1)>0&&!isRepeatPending(prevKey));
+      locked=!prevOk;
+    }
+    var label=redo?"↻ Try again":(locked?"🔒 Finish Set "+SET_NAMES[si-1]+" first":(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel))));
+    setsHtml+='<button class="setbtn'+(redo?" redo":(placed?" placed":((done||vDone)?" done":"")))+(locked?" locked":"")+((isStartHere&&!locked)?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'"'+(locked?" disabled":"")+'>'+((isStartHere&&!locked)?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+label+'</small></button>';
   }
   return setsHtml;
 }
@@ -1873,7 +2124,7 @@ function isLevelExpanded(subject,li){
   return !!(start&&start.li===li);
 }
 function levelSection(subject,lv,li){
-  var div=document.createElement("div");div.className="level";
+  var div=document.createElement("div");
   var isMath=subject==="math";
   var count=levelSetCount(subject,li);
   var finished=levelFinishedCount(subject,li);
@@ -1882,11 +2133,24 @@ function levelSection(subject,lv,li){
   var placedHere=levelPlacedCount(subject,li);
   var earnedHere=finished-placedHere;
   var start=computeSubjectStart(subject);
+  var redoHere=levelRedoCount(subject,li);
+  /* Demote placed / fully-finished levels below the current one:
+     smaller and muted, so the current level is the loudest element
+     in the tab. (No frontier left = the whole subject is done, so
+     every completed level is a "past" level.) */
+  var curLi=start?start.li:999;
+  div.className="level"+((complete&&li<curLi)?" past":"");
+  /* Stars banked in a level below the placement start are practice
+     stars — the header must say so, not advertise a plain haul. */
+  var startLvl=placementStartLevel(subject);
+  var practiceLevel=startLvl!==null&&li<startLvl-1;
+  var bankedNote=banked?(" · "+(practiceLevel?("🔁 "+banked+" practice stars"):("⭐ "+banked+" banked"))):"";
   var summary;
-  if(complete&&placedHere>0&&earnedHere<=0)summary="⏭ Placed — tested out of all "+count+" sets";
-  else if(complete&&placedHere>0)summary="✓ Done — "+earnedHere+" finished · "+placedHere+" placed"+(banked?" · ⭐ "+banked+" banked":"");
-  else if(complete)summary="✓ Completed — all "+count+" sets done"+(banked?" · ⭐ "+banked+" banked":"");
-  else if(finished>0)summary=finished+" of "+count+" sets done"+(placedHere>0?" · "+placedHere+" placed":"");
+  if(redoHere>0)summary="↻ "+redoHere+" to redo · "+finished+" of "+count+" sets done"+bankedNote;
+  else if(complete&&placedHere>0&&earnedHere<=0)summary="⏭ Placed — tested out of all "+count+" "+setWord(count);
+  else if(complete&&placedHere>0)summary="✓ Done — "+earnedHere+" finished · "+placedHere+" placed"+bankedNote;
+  else if(complete)summary="✓ Completed — all "+count+" sets done"+bankedNote;
+  else if(finished>0)summary=finished+" of "+count+" sets done"+(placedHere>0?" · "+placedHere+" placed":"")+bankedNote;
   else if(start&&start.li===li)summary="▶ Your level — start here";
   else summary="Not started yet";
   var expanded=isLevelExpanded(subject,li);
@@ -1951,11 +2215,13 @@ function progressMapHtml(subject){
       var key=doneKey(subject,li,si);
       var cls="mapdot";
       var mark=SET_NAMES[si];
+      var redoDot=isRepeatPending(key);
       var placedDot=isSetFinished(key)&&isPlacedSet(subject,li,si);
-      if(placedDot){cls+=" placed";mark="»";}
+      if(redoDot){cls+=" redo";mark="↻";}
+      else if(placedDot){cls+=" placed";mark="»";}
       else if(isSetFinished(key)){cls+=" done";mark="✓";}
       else if(start&&start.li===li&&start.si===si)cls+=" current";
-      html+='<span class="'+cls+'" title="Level '+(li+1)+' · Set '+SET_NAMES[si]+(placedDot?" · Placed (tested out)":"")+'">'+mark+'</span>';
+      html+='<span class="'+cls+'" title="Level '+(li+1)+' · Set '+SET_NAMES[si]+(redoDot?" · Try again":(placedDot?" · Placed (tested out)":""))+'">'+mark+'</span>';
     }
     html+='</span></div>';
   });
@@ -1965,19 +2231,39 @@ function renderProgressPanel(){
   var host=document.getElementById("progressContent");
   if(!host)return;
   var hasBanked=typeof state.bankedStars==="number";
-  var lifetime=hasBanked?state.bankedStars:state.stars;
-  var mathStars=hasBanked?subjectBankedStars("math"):subjectSessionStars("math");
-  var readStars=hasBanked?subjectBankedStars("read"):subjectSessionStars("read");
-  var mathPlaced=subjectPlacedCount("math"),readPlaced=subjectPlacedCount("read");
-  var mathLine=subjectFinishedCount("math")+' of '+subjectTotalSets("math")+' sets completed';
-  if(mathPlaced>0)mathLine=(subjectFinishedCount("math")-mathPlaced)+' sets finished · '+mathPlaced+' placed · of '+subjectTotalSets("math")+' sets';
-  var readLine=subjectFinishedCount("read")+' of '+subjectTotalSets("read")+' sets completed';
-  if(readPlaced>0)readLine=(subjectFinishedCount("read")-readPlaced)+' sets finished · '+readPlaced+' placed · of '+subjectTotalSets("read")+' sets';
+  /* Both star tallies, labeled: level stars (at/after the placement
+     start) are the headline; practice stars (placed/review sets
+     below the start) are shown as their own count. */
+  var totalSplit=starSplitTotals();
+  var lifetimeLevel=totalSplit.level;
+  var lifetimePractice=totalSplit?totalSplit.practice:0;
+  var mathSplit=subjectStarSplit("math"),readSplit=subjectStarSplit("read");
+  var mathLevelStars=mathSplit?mathSplit.level:(hasBanked?(subjectBankedStars("math")||0):subjectSessionStars("math"));
+  var mathPracticeStars=mathSplit?mathSplit.practice:0;
+  var readLevelStars=readSplit?readSplit.level:(hasBanked?(subjectBankedStars("read")||0):subjectSessionStars("read"));
+  var readPracticeStars=readSplit?readSplit.practice:0;
+  function starBits(level,practice){
+    return '⭐ '+level+' level star'+(level===1?"":"s")+(practice>0?' · 🔁 '+practice+' practice star'+(practice===1?"":"s"):"");
+  }
+  function setsLine(subject){
+    var placed=subjectPlacedCount(subject),redo=subjectRedoCount(subject);
+    var earned=subjectFinishedCount(subject)-placed-redo;
+    if(earned<0)earned=0;
+    var total=subjectTotalSets(subject);
+    if(placed>0||redo>0){
+      return earned+' '+setWord(earned)+' finished'
+        +(placed>0?' · '+placed+' placed':"")
+        +(redo>0?' · ↻ '+redo+' to redo':"")
+        +' · of '+total+' sets';
+    }
+    return subjectFinishedCount(subject)+' of '+total+' sets completed';
+  }
   var html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
-    +'<p class="prog-big">⭐ '+lifetime+'</p>'
+    +'<p class="prog-big">⭐ '+lifetimeLevel+'</p>'
+    +(lifetimePractice>0?'<p class="sub" style="margin:0 0 6px">🔁 Plus '+lifetimePractice+' practice stars from review sets below your starting levels.</p>':"")
     +'<div class="prog-rows">'
-    +'<p>🔢 Math — ⭐ '+mathStars+' stars · '+mathLine+'</p>'
-    +'<p>📖 Reading &amp; Writing — ⭐ '+readStars+' stars · '+readLine+'</p>'
+    +'<p>🔢 Math — '+starBits(mathLevelStars,mathPracticeStars)+' · '+setsLine("math")+'</p>'
+    +'<p>📖 Reading &amp; Writing — '+starBits(readLevelStars,readPracticeStars)+' · '+setsLine("read")+'</p>'
     +'</div></section>';
   html+='<section class="level"><div class="level-head"><span class="lvl-tag read">🌟 Placement</span><h3>Placement Check</h3></div>';
   if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
@@ -1992,7 +2278,7 @@ function renderProgressPanel(){
   html+='</section>';
   html+='<section class="level"><div class="level-head"><span class="lvl-tag">🗺️ Map</span><h3>Your whole map</h3></div>'
     +progressMapHtml("math")+progressMapHtml("read")
-    +'<p class="sub" style="margin:10px 0 0">✓ = finished · » = placed (you tested out of it) · the gold dot is your next set.</p></section>';
+    +'<p class="sub" style="margin:10px 0 0">✓ = finished · » = placed (you tested out of it) · ↻ = try again · the gold dot is your next set.</p></section>';
   host.innerHTML=html;
   var go=document.getElementById("progressGoToday");
   if(go)go.addEventListener("click",function(){switchTab("today");});
@@ -2044,6 +2330,7 @@ function renderReview(){
   var html=lessonHead();
   html+='<p class="sub">You have already learned this skill — no need to sit through the whole lesson again!</p>';
   html+='<div class="recap"><b>Quick recap:</b> '+esc(t.skill)+'. Tap “Review the lesson” if you want the full teaching again, or jump straight to your timed set.</div>';
+  if(lesson.subject==="math")html+='<p style="font-weight:700">✏️ You need: a pencil and scrap paper.</p>';
   if(lesson.subject==="read")html+='<div class="listen-slot" data-speak-key="story:review"></div>';
   html+='<div class="teachnav"><button class="btn btn-ghost" id="reviewBtn" type="button">📚 Review the lesson</button><button class="btn btn-teal" id="startTimedBtn" type="button">⏱ Start the timed set →</button></div>';
   lessonCard.innerHTML=html;
@@ -2059,6 +2346,7 @@ function renderTeach(){
   html+='<div class="teach">';
   if(step===1){
     html+='<h3 style="margin-bottom:8px">Step 1 · Learn: '+esc(t.skill)+'</h3>'+t.learn;
+    if(lesson.subject==="math")html+='<p style="margin-top:10px">✏️ <b>You need: a pencil and scrap paper.</b> Working out on paper is part of the lesson — you will snap a photo of it at the end.</p>';
     if(t.vocab){
       html+='<h4 style="margin:16px 0 4px;font-family:\'Baloo 2\',sans-serif">Words to know before you read</h4><p style="margin:0">These tricky words are in today\'s story. Now you will recognize them!</p><div class="vocabgrid">';
       t.vocab.forEach(function(v){html+='<div class="vocab"><div class="vocab-top"><b>'+esc(v.w)+'</b><span class="vocab-speak-slot" data-word="'+esc(v.w)+'"></span></div><span>'+esc(v.m)+"</span></div>";});
@@ -2156,7 +2444,46 @@ function startTimedSet(){
 
 
 /* ================= Lesson ================= */
-function startLesson(subject,li,si){
+/* Steering gate: opening a set from a placed / fully-finished level
+   BELOW the child's placement start first shows a one-line
+   interstitial — practice it, or jump to the current level (the
+   jump is the primary action). Never gated: the frontier target
+   itself, a set with a REPEAT verdict waiting (required redo work),
+   a subject with nothing left to jump to, and any start that passes
+   {skipGate:true} (redo buttons, success-card retakes, the
+   interstitial's own Practice button). */
+function shouldShowPlacedGate(subject,li,si){
+  var startLvl=placementStartLevel(subject);
+  if(startLvl===null||li>=startLvl-1)return false;
+  if(isRepeatPending(doneKey(subject,li,si)))return false;
+  var frontier=computeSubjectStart(subject);
+  if(!frontier)return false;
+  if(frontier.li===li&&frontier.si===si)return false;
+  if(isPlacedSet(subject,li,si))return true;
+  var count=levelSetCount(subject,li);
+  return count>0&&levelFinishedCount(subject,li)>=count;
+}
+function showPlacedGate(subject,li,si){
+  stopSpeech();
+  if(lesson&&lesson.timerId)clearInterval(lesson.timerId);
+  lesson=null;
+  homeView.classList.add("hidden");placementView.classList.add("hidden");lessonView.classList.remove("hidden");
+  resultBox.className="result";resultBox.innerHTML="";
+  timerEl.textContent="⭐ Practice or jump ahead";
+  var frontier=computeSubjectStart(subject);
+  var html='<span class="lvl-tag'+(subject==="math"?"":" read")+'">'+(subject==="math"?"🔢 Math":"📖 Reading &amp; Writing")+' · Level '+(li+1)+'</span>'
+    +'<h2 style="margin-top:8px">You placed past this one!</h2>'
+    +'<p class="sub">You placed past this one — practice it, or jump to your Level '+(frontier.li+1)+' work?</p>'
+    +'<p style="font-weight:600">Your Placement Check showed you already know this work. Practicing it is fine — it earns practice stars — but your level stars wait at Level '+(frontier.li+1)+'.</p>'
+    +'<div class="teachnav"><button class="btn btn-teal" id="gateJumpBtn" type="button">Jump to '+esc(startTargetLabel(frontier))+' →</button><button class="btn btn-ghost" id="gatePracticeBtn" type="button">Practice this set anyway</button></div>';
+  lessonCard.innerHTML=html;
+  document.getElementById("gateJumpBtn").addEventListener("click",function(){startLesson(frontier.subject,frontier.li,frontier.si);});
+  document.getElementById("gatePracticeBtn").addEventListener("click",function(){startLesson(subject,li,si,{skipGate:true});});
+  window.scrollTo(0,0);
+}
+function startLesson(subject,li,si,opts){
+  opts=opts||{};
+  if(!opts.skipGate&&shouldShowPlacedGate(subject,li,si)){showPlacedGate(subject,li,si);return;}
   stopSpeech();
   var questions=null,setData=null,lv;
   if(subject==="math"){lv=MATH_LEVELS[li];var rng=mulberry32(li*1000+si*77+42+submittedAttemptCount("math",li,si)*10007);questions=lv.gen(rng);if(questions)questions.forEach(function(qq){if(qq&&typeof qq.q==="string")qq.q=fillNameAuto(qq.q);});}
@@ -2195,15 +2522,15 @@ function photoGuideHtml(){
 function renderLesson(){
   var html="",i,q;
   if(lesson.subject==="math"){
-    html+='<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.sub)+' · 10 problems. Do your best, '+ACTIVE_STUDENT.name+' — you can use paper to work them out!</p>';
+    html+='<span class="lvl-tag">🔢 Math · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(lesson.lv.title)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.sub)+' · 10 problems. Do your best, '+ACTIVE_STUDENT.name+'! <b>You need: a pencil and scrap paper</b> to work them out.</p>';
     html+='<div class="recap hidden" id="draftNote">Picked up where you left off ✓ — your earlier answers are back below. You can change any of them!</div>';
     for(i=0;i<lesson.questions.length;i++){q=lesson.questions[i];
       html+='<div class="q"><div class="qtext"><span class="qnum">'+(i+1)+'.</span>'+q.q+'</div><div class="ansrow"><input class="ansinput" id="ans-'+i+'" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Answer '+(i+1)+'" />'+(q.unit?'<span class="unit">'+esc(q.unit)+'</span>':"")+'</div><div class="feedback" id="fb-'+i+'"></div></div>';
     }
-    html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any problems out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your answers when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
+    html+='<div class="workbox"><h4>📷 Show your working</h4><p>Worked any problems out on paper? Snap a photo of your paper and attach it here — it gets sent for checking with your answers, so your checker can see how you were thinking. You can add up to 4 pages.</p>'+photoGuideHtml()+'<div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }else{
     var s=lesson.setData;
-    html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+'</p>';
+    html+='<span class="lvl-tag read">📖 Reading &amp; Writing · Level '+(lesson.li+1)+'</span><h2 style="margin-top:8px">'+esc(s.name)+' — Set '+SET_NAMES[lesson.si]+'</h2><p class="sub">'+esc(lesson.lv.title)+' · '+esc(lesson.lv.sub)+' <b>Take your time — about 3–4 minutes.</b> The questions ask about details in the story, so read it carefully!</p>';
     html+='<div class="recap hidden" id="draftNote">Picked up where you left off ✓ — your earlier answers are back below. You can change any of them!</div>';
     html+='<div class="passage">'+s.passage+'</div>';
     for(i=0;i<s.qs.length;i++){q=s.qs[i];
@@ -2214,7 +2541,7 @@ function renderLesson(){
     html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(s.prompt)+'</p><textarea class="writebox" id="writeBox" placeholder="Write your answer here, '+ACTIVE_STUDENT.name+'…" aria-label="Your writing"></textarea><div class="wordcount" id="wordCount">0 words</div><div class="rubric" id="rubricBox"></div></div>';
     html+='<div class="workbox"><h4>📷 Wrote it on paper instead?</h4><p>You can attach a photo of handwritten writing too — it will be sent for checking with your lesson when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="workThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="photoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="photoFullNote">Up to 4 pages</span></div></div>';
   }
-  html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
+  html+='<div class="submitbar"><div class="feedback" id="submitError" role="alert"></div><div id="submitPrompt"></div><button class="btn btn-submit" id="submitBtn" type="button">Submit ✓</button></div>';
   lessonCard.innerHTML=html;
 
   /* wire up */
@@ -2443,6 +2770,81 @@ function countLessonAttempts(){
   }
   return n;
 }
+/* ================= Pre-submit prompts =================
+   Before anything is graded or sent, Submit checks for the gaps the
+   first real use exposed — unanswered questions, an empty writing
+   box, a reading set finished suspiciously fast, a math set with no
+   working-out photo — and shows ONE gentle prompt at a time. Every
+   prompt has a primary "go back and fix it" action and a send-anyway
+   secondary: it is a nudge, never a hard dead-end. Prompts are
+   checked in a fixed order (unanswered → writing → fast reading →
+   photo) and re-evaluated fresh on every Submit tap. */
+function collectSubmitPrompts(){
+  var prompts=[],i;
+  var unanswered=0;
+  if(lesson.subject==="math"){
+    for(i=0;i<lesson.questions.length;i++){var inp=document.getElementById("ans-"+i);if(!inp||!String(inp.value).trim())unanswered++;}
+  }else{
+    for(i=0;i<lesson.setData.qs.length;i++){if(lesson.mcSel[i]===undefined)unanswered++;}
+  }
+  if(unanswered>0)prompts.push({kind:"unanswered",count:unanswered});
+  if(lesson.subject==="read"){
+    var wb=document.getElementById("writeBox");
+    if(!wb||!String(wb.value).trim())prompts.push({kind:"writing"});
+    /* Fast-reading nudge: under ~10 seconds per question INCLUDING
+       the passage means the story almost certainly wasn't read.
+       Elapsed 0 counts — it is the fastest case of all, not a
+       reason to skip the nudge. */
+    var elapsedNow=Math.floor((Date.now()-lesson.startStamp)/1000);
+    var qCount=lesson.setData.qs.length||1;
+    if(elapsedNow<10*qCount)prompts.push({kind:"fastread"});
+  }
+  if(lesson.subject==="math"&&(!lesson.photos||!lesson.photos.length)){
+    prompts.push({kind:"photo"});
+  }
+  return prompts;
+}
+function scrollToFirstUnanswered(){
+  var i,el=null;
+  if(lesson.subject==="math"){
+    for(i=0;i<lesson.questions.length;i++){var inp=document.getElementById("ans-"+i);if(inp&&!String(inp.value).trim()){el=inp;break;}}
+  }else{
+    for(i=0;i<lesson.setData.qs.length;i++){if(lesson.mcSel[i]===undefined){el=document.getElementById("opts-"+i);break;}}
+  }
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"});if(el.focus)el.focus();}
+}
+function showSubmitPrompt(prompts){
+  var host=document.getElementById("submitPrompt");
+  if(!host){proceedSubmit();return;}
+  var p=prompts[0],msg,primaryLabel,secondaryLabel;
+  if(p.kind==="unanswered"){
+    msg="You still have "+p.count+" question"+(p.count===1?"":"s")+" to answer — want to finish "+(p.count===1?"it":"them")+" first?";
+    primaryLabel="Answer the rest";secondaryLabel="Send anyway";
+  }else if(p.kind==="writing"){
+    msg="You didn't write anything yet — your writing is part of this lesson, and your checker reads every word of it!";
+    primaryLabel="Write now";secondaryLabel="Send without writing";
+  }else if(p.kind==="fastread"){
+    msg="That was quick — want to re-read the story and check your answers before sending?";
+    primaryLabel="Re-read the story";secondaryLabel="Send anyway";
+  }else{
+    msg="Did you work any out on paper? A photo helps your checker see your thinking.";
+    primaryLabel="Add a photo";secondaryLabel="Send without a photo";
+  }
+  host.innerHTML='<div class="submit-prompt" role="alert"><p>'+msg+'</p><div class="btnrow"><button class="btn btn-teal" type="button" id="spPrimary">'+primaryLabel+'</button><button class="btn btn-ghost" type="button" id="spSecondary">'+secondaryLabel+'</button></div></div>';
+  host.scrollIntoView({behavior:"smooth",block:"center"});
+  document.getElementById("spPrimary").addEventListener("click",function(){
+    host.innerHTML="";
+    if(p.kind==="unanswered"){scrollToFirstUnanswered();}
+    else if(p.kind==="writing"){var wb=document.getElementById("writeBox");if(wb){wb.scrollIntoView({behavior:"smooth",block:"center"});wb.focus();}}
+    else if(p.kind==="fastread"){window.scrollTo(0,0);}
+    else{var pb=document.getElementById("photoBtn");if(pb){pb.scrollIntoView({behavior:"smooth",block:"center"});pb.click();}}
+  });
+  document.getElementById("spSecondary").addEventListener("click",function(){
+    host.innerHTML="";
+    if(prompts.length>1)showSubmitPrompt(prompts.slice(1));
+    else proceedSubmit();
+  });
+}
 function submitLesson(){
   if(!lesson||lesson.graded)return;
   /* Zero-attempt guard (mirrors the placement guard): an untouched lesson
@@ -2455,8 +2857,16 @@ function submitLesson(){
     if(errBox){errBox.className="feedback show no";errBox.textContent="You haven't answered anything yet — give it a try first! Even a guess is a great start.";errBox.scrollIntoView({behavior:"smooth",block:"center"});}
     return;
   }
+  var prompts=collectSubmitPrompts();
+  if(prompts.length){showSubmitPrompt(prompts);return;}
+  proceedSubmit();
+}
+function proceedSubmit(){
+  if(!lesson||lesson.graded)return;
   var errClear=document.getElementById("submitError");
   if(errClear){errClear.className="feedback";errClear.textContent="";}
+  var promptHost=document.getElementById("submitPrompt");
+  if(promptHost)promptHost.innerHTML="";
   lesson.graded=true;
   /* Double-submit guard: lock the button synchronously, before any async
      photo prep or the POST, so a double-tap during the whole in-flight
@@ -2566,7 +2976,9 @@ function submitLesson(){
       if(!lesson)return;
       var subj=lesson.subject,l=lesson.li,s=lesson.si;
       if(lesson.timerId)clearInterval(lesson.timerId);
-      startLesson(subj,l,s);
+      /* A retake is a deliberate restart of the set just submitted —
+         it bypasses the placed-set steering gate. */
+      startLesson(subj,l,s,{skipGate:true});
     });
   }
   function renderSending(){
@@ -2695,7 +3107,7 @@ function renderPlacement(){
   }
   html+='<div class="q"><div class="qtext"><span class="qnum">✏️</span>Writing time!</div><p style="font-weight:700;margin:0 0 8px">'+esc(PLACEMENT_READ.prompt)+'</p><textarea class="writebox" id="pWriteBox" placeholder="Write your sentences here, '+ACTIVE_STUDENT.name+'…" aria-label="Your placement writing"></textarea><div class="wordcount" id="pWordCount">0 words</div></div>';
   html+='<div class="workbox"><h4>📷 Show Your Work</h4><p>Did you work any math out on paper? Take a photo of your working-out and attach it here — it gets sent for checking with your placement when you submit. You can add up to 4 pages of working-out.</p>'+photoGuideHtml()+'<div class="photothumbs" id="pWorkThumbs"></div><div class="workbtns"><button class="btn btn-teal" id="pPhotoBtn" type="button">📷 Open Camera / Add Photo</button><span class="photofull hidden" id="pPhotoFullNote">Up to 4 pages</span></div></div>';
-  html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
+  html+='<div class="submitbar"><div class="feedback" id="pSubmitError" role="alert"></div><div id="pSubmitPrompt"></div><button class="btn btn-submit" id="pSubmitBtn" type="button">Submit ✓</button></div>';
   placementCard.innerHTML=html;
   var pb=document.getElementById("pPhotoBtn");
   if(pb)pb.addEventListener("click",function(){placementPhotoInput.value="";placementPhotoInput.click();});
@@ -2803,7 +3215,39 @@ function submitPlacement(){
     if(errBox){errBox.className="feedback show no";errBox.textContent="Oops — it looks like you haven't answered anything yet! Try the questions first (guesses are totally okay), then tap Submit.";errBox.scrollIntoView({behavior:"smooth",block:"center"});}
     return;
   }
+  /* Writing gate: an empty writing box no longer sails through.
+     The writing sample is half the evidence the reading starting
+     level rests on, so an empty box gets the same gentle two-step
+     prompt as a lesson set — write now (primary) or send without
+     writing (secondary). Never a hard dead-end. */
+  var wbGate=document.getElementById("pWriteBox");
+  if(wbGate&&!String(wbGate.value).trim()){
+    showPlacementWritingPrompt();
+    return;
+  }
+  proceedPlacement();
+}
+function showPlacementWritingPrompt(){
+  var host=document.getElementById("pSubmitPrompt");
+  if(!host){proceedPlacement();return;}
+  host.innerHTML='<div class="submit-prompt" role="alert"><p>You didn&rsquo;t write anything yet — even a sentence or two helps pick your perfect starting spot!</p><div class="btnrow"><button class="btn btn-teal" type="button" id="pWpPrimary">Write now</button><button class="btn btn-ghost" type="button" id="pWpSecondary">Send without writing</button></div></div>';
+  host.scrollIntoView({behavior:"smooth",block:"center"});
+  document.getElementById("pWpPrimary").addEventListener("click",function(){
+    host.innerHTML="";
+    var wb=document.getElementById("pWriteBox");
+    if(wb){wb.scrollIntoView({behavior:"smooth",block:"center"});wb.focus();}
+  });
+  document.getElementById("pWpSecondary").addEventListener("click",function(){
+    host.innerHTML="";
+    proceedPlacement();
+  });
+}
+function proceedPlacement(){
+  if(!placementSession||placementSession.graded)return;
+  var errBox=document.getElementById("pSubmitError");
   if(errBox){errBox.className="feedback";errBox.textContent="";}
+  var promptHost=document.getElementById("pSubmitPrompt");
+  if(promptHost)promptHost.innerHTML="";
   placementSession.graded=true;
   /* Double-submit guard: lock the placement button synchronously for the
      whole in-flight window (the graded flag above is the second layer);
