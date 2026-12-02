@@ -285,6 +285,11 @@
   .checking-title em{font-style:italic;color:var(--teal)}
   .checking-sub{margin:0 auto;color:var(--muted);font-size:16px;line-height:1.55;max-width:440px}
   .spinner{width:46px;height:46px;margin:26px auto 0;border-radius:50%;border:4px solid var(--teal-soft);border-top-color:var(--teal);animation:spin .9s linear infinite}
+  /* Inline spinner — small teal ring that sits with the "Loading live
+     progress…" text in the Live progress panel (same spin keyframe as
+     the large .spinner above). */
+  .spinner-inline{display:inline-block;width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:3px solid var(--teal-soft);border-top-color:var(--teal);animation:spin .9s linear infinite}
+  .live-loading{display:flex;align-items:center;gap:10px}
   @keyframes spin{to{transform:rotate(360deg)}}
   .skeleton{margin-top:34px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px 22px;text-align:left}
   .skel-head{display:flex;justify-content:space-between;align-items:center;gap:14px}
@@ -301,6 +306,7 @@
   @media (max-width:720px){ .skel-cards{grid-template-columns:1fr} }
   @media (prefers-reduced-motion: reduce){
     .spinner{animation-duration:2.6s}
+    .spinner-inline{animation:none}
     .skel-line,.skel-pill{animation:none}
   }
 </style>
@@ -419,7 +425,7 @@
       <span class="live-badge" id="liveBadge"><i></i> Live</span>
     </div>
     <div id="liveContent">
-      <div class="live-loading" id="liveLoading">Loading live progress…</div>
+      <div class="live-loading" id="liveLoading"><span class="spinner-inline" aria-hidden="true"></span>Loading live progress…</div>
     </div>
   </div>
 
@@ -662,7 +668,7 @@
   // live-data sections wait on the fetch, with a small inline state.
   function showShellLoading(){
     showShell();
-    if (container) container.innerHTML = '<div class="live-loading">Loading live progress…</div>';
+    if (container) container.innerHTML = '<div class="live-loading"><span class="spinner-inline" aria-hidden="true"></span>Loading live progress…</div>';
     if (badge) { badge.classList.remove('is-fallback'); badge.innerHTML = '<i></i> Loading'; }
   }
   function showInlineLoadError(){
