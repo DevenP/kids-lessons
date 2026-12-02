@@ -93,6 +93,14 @@
   .level-chev{font-size:1.05rem;color:var(--ink-soft);flex:none}
   /* Today tab */
   .waiting-note{background:var(--sun-soft);border:1.5px solid var(--sun);border-radius:14px;padding:10px 14px;font-weight:800;margin-top:14px}
+  /* Loading-progress spinner: shared rotating ring in the app's teal
+     accent, replacing the static hourglass in the progress-loading
+     pill and banner. Default 20px sits inline in the banner; the
+     -sm variant is 16px for the header pill. */
+  .progress-spinner{display:inline-block;width:20px;height:20px;flex:none;vertical-align:-4px;margin-right:8px;border:3px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:progress-spin .8s linear infinite}
+  .progress-spinner-sm{width:16px;height:16px;border-width:2.5px;vertical-align:-3px;margin-right:7px}
+  @keyframes progress-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.progress-spinner{animation:none}}
   .grownups{margin-top:30px}
   .grownups-title{font-size:1.15rem}
   .grownups .note{margin-top:10px}
@@ -392,7 +400,7 @@
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
-        <span class="statchip hidden" id="progressLoadingChip">⏳ Loading your progress…</span>
+        <span class="statchip hidden" id="progressLoadingChip"><span class="progress-spinner progress-spinner-sm" aria-hidden="true"></span>Loading your progress…</span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
     </header>
@@ -1594,7 +1602,7 @@ function renderPlacementBanner(){
        only — the rest of the page (levels, sets, names) is already
        rendered from the local packs, and stars/progress fill in when
        the fetch lands. Never a placement answer from anywhere else. */
-    host.innerHTML='<div class="waiting-note" style="margin-top:18px">⏳ Loading your progress… your stars and starting spots pop in as soon as they arrive.</div>';
+    host.innerHTML='<div class="waiting-note" style="margin-top:18px"><span class="progress-spinner" aria-hidden="true"></span>Loading your progress… your stars and starting spots pop in as soon as they arrive.</div>';
     return;
   }
   if(state.placement||state.serverPlacementDone){
