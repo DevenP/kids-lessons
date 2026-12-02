@@ -2044,17 +2044,38 @@ function renderTodayCards(){
     host.innerHTML="";
   }
 }
+/* True while this student's real progress state is not known: the
+   verified tracker fetch is still pending, or it failed, and no
+   placement has been completed this visit. In that window the
+   subject tabs must NOT dress up the empty defaults (Level 1 Set A,
+   nothing finished) as the student's real state — no "Your level —
+   start here", no "Not started yet", no locks, no finished/placed/
+   redo labels, no default-based auto-expansion — and set tiles stay
+   inert. Once verified data lands (or a placement is submitted this
+   visit), every display returns to its normal behavior. The Today
+   banner remains the page's only loading indicator. */
+function progressStateUnknown(){
+  return !state.verifiedLoaded&&!state.placement&&!state.serverPlacementDone;
+}
 /* The set-button grid for one level — identical markup and behavior
    to the pre-tab level cards (Learn First label on first encounter,
    Review on repeats, banked stars, ✓ Completed, ▶ Start here). */
 function setsHtmlFor(subject,li){
   var isMath=subject==="math";
   var setsHtml="";
+  var unknown=progressStateUnknown();
   var subjectStart=computeSubjectStart(subject);
   for(var si=0;si<levelSetCount(subject,li);si++){
     var done=state.done[doneKey(subject,li,si)];
     var vDone=!!(state.verifiedDone&&state.verifiedDone[doneKey(subject,li,si)]);
     var sub=isMath?"10 problems":"Read + write";
+    if(unknown){
+      /* Neutral pre-load tile: set name + basic info only. Disabled
+         so it cannot launch a lesson yet — with no lock styling and
+         no reason shown; it is simply not ready. */
+      setsHtml+='<button class="setbtn" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'" disabled>Set '+SET_NAMES[si]+'<small>'+sub+'</small></button>';
+      continue;
+    }
     var learned=hasAttemptedSet(subject,li,si);
     var freshLabel="📚 Learn first · "+sub;
     var isStartHere=!!(subjectStart&&subjectStart.li===li&&subjectStart.si===si);
@@ -2110,6 +2131,10 @@ function levelBankedStars(subject,li){
 function isLevelExpanded(subject,li){
   var key=subject+"-"+li;
   if(state.levelOpen&&state.levelOpen[key]!==undefined)return !!state.levelOpen[key];
+  /* While progress state is unknown there is no known current level,
+     so nothing auto-expands from the defaults — the student can still
+     open a level herself to peek at its (neutral) sets. */
+  if(progressStateUnknown())return false;
   var start=computeSubjectStart(subject);
   return !!(start&&start.li===li);
 }
@@ -2129,17 +2154,24 @@ function levelSection(subject,lv,li){
      in the tab. (No frontier left = the whole subject is done, so
      every completed level is a "past" level.) */
   var curLi=start?start.li:999;
-  div.className="level"+((complete&&li<curLi)?" past":"");
+  var unknown=progressStateUnknown();
+  div.className="level"+((!unknown&&complete&&li<curLi)?" past":"");
   var bankedNote=banked?(" · ⭐ "+banked+" banked"):"";
+  var expanded=isLevelExpanded(subject,li);
   var summary;
-  if(redoHere>0)summary="↻ "+redoHere+" to redo · "+finished+" of "+count+" sets done"+bankedNote;
+  if(unknown){
+    /* Neutral pre-load header: just the level's skill line (the same
+       line the expanded body shows, so it is dropped here when the
+       level is open) — never a status claim from empty defaults. */
+    summary=expanded?"":lv.sub;
+  }
+  else if(redoHere>0)summary="↻ "+redoHere+" to redo · "+finished+" of "+count+" sets done"+bankedNote;
   else if(complete&&placedHere>0&&earnedHere<=0)summary="⏭ Placed — tested out of all "+count+" "+setWord(count);
   else if(complete&&placedHere>0)summary="✓ Done — "+earnedHere+" finished · "+placedHere+" placed"+bankedNote;
   else if(complete)summary="✓ Completed — all "+count+" sets done"+bankedNote;
   else if(finished>0)summary=finished+" of "+count+" sets done"+(placedHere>0?" · "+placedHere+" placed":"")+bankedNote;
   else if(start&&start.li===li)summary="▶ Your level — start here";
   else summary="Not started yet";
-  var expanded=isLevelExpanded(subject,li);
   var html='<button type="button" class="level-toggle" aria-expanded="'+(expanded?"true":"false")+'">'
     +'<span class="lvl-tag'+(isMath?"":" read")+'">'+(isMath?"🔢 Math":"📖 Reading")+" · Level "+(li+1)+'</span>'
     +'<span class="level-toggle-main"><span class="level-toggle-title">'+esc(lv.title)+'</span><span class="level-toggle-summary">'+esc(summary)+'</span></span>'
