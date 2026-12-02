@@ -1324,28 +1324,6 @@
     });
     return earned;
   }
-  // Placement starting level per subject, derived from the PLACEMENT
-  // results' next_lesson (e.g. a placement result pointing at math-L3-A
-  // means Math starts at Level 3). Empty when it can't be derived — callers
-  // must treat an empty map as "not reliable" and skip level/practice
-  // splits rather than guess.
-  function placementStarts(results, mySubs){
-    var starts = {};
-    var placementCodes = {};
-    (mySubs || []).forEach(function(s){
-      if (!subIsPlacementAny(s)) return;
-      var c = String(subField(s, ['code']) || '');
-      if (c) placementCodes[c] = true;
-    });
-    (results || []).forEach(function(r){
-      var code = String(r[0] || '');
-      var isPlacement = placementCodes[code] || String(r[7] || '').toUpperCase() === 'PLACEMENT';
-      if (!isPlacement) return;
-      var p = lessonIdParts(r[5]);
-      if (p && starts[p.key] == null) starts[p.key] = p.level;
-    });
-    return starts;
-  }
   // Plain-English first line for a result's grader notes (finding 8).
   // Returns '' when no plain rendering is derivable — the raw note is
   // then shown as-is (minus its leading PASS/REPEAT token).
@@ -1427,12 +1405,6 @@
       // best, so a weak first try followed by a strong retake contributes
       // the retake's stars once — never both attempts added together.
       var starsWeek = 0;
-      // Level vs practice split of this week's banked stars: reliable only
-      // when the placement starts are derivable AND every in-window delta
-      // can be classified against them. Otherwise the split stays hidden
-      // and the total is shown on its own (never guessed).
-      var startsMap = placementStarts(results, mySubs);
-      var starsLevel = 0, starsPractice = 0, splitReliable = Object.keys(startsMap).length > 0;
       var bankedBest = {};
       var attemptsInOrder = mySubs.filter(function(s){
         return !subIsPlacementAny(s) && subIsVerified(s);
@@ -1451,16 +1423,7 @@
         if (st > prev) {
           var t = subDate(s);
           if (!isNaN(t) && t >= now - WEEK && t <= now + DAY) {
-            var delta = st - prev;
-            starsWeek += delta;
-            if (splitReliable) {
-              if (p && startsMap[p.key] != null) {
-                if (p.level >= startsMap[p.key]) starsLevel += delta;
-                else starsPractice += delta;
-              } else {
-                splitReliable = false;
-              }
-            }
+            starsWeek += st - prev;
           }
           bankedBest[key] = st;
         }
@@ -1506,12 +1469,6 @@
         stats.appendChild(cell);
       });
       card.appendChild(stats);
-      if (splitReliable && starsPractice > 0) {
-        var splitNote = document.createElement('p');
-        splitNote.className = 'week-note';
-        splitNote.textContent = 'Of this week\u2019s stars: ' + starsLevel + ' from new work at ' + PRONOUNS.poss + ' level · ' + starsPractice + ' from practice below it.';
-        card.appendChild(splitNote);
-      }
       if (!sentWeek) {
         var note = document.createElement('p');
         note.className = 'week-note';
