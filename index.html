@@ -98,7 +98,6 @@
      pill and banner. Default 20px sits inline in the banner; the
      -sm variant is 16px for the header pill. */
   .progress-spinner{display:inline-block;width:20px;height:20px;flex:none;vertical-align:-4px;margin-right:8px;border:3px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:progress-spin .8s linear infinite}
-  .progress-spinner-sm{width:16px;height:16px;border-width:2.5px;vertical-align:-3px;margin-right:7px}
   @keyframes progress-spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.progress-spinner{animation:none}}
   .grownups{margin-top:30px}
@@ -400,7 +399,6 @@
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip hidden" id="starsChip"></span>
-        <span class="statchip hidden" id="progressLoadingChip"><span class="progress-spinner progress-spinner-sm" aria-hidden="true"></span>Loading your progress…</span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
     </header>
@@ -1767,11 +1765,6 @@ function renderHome(){
       }
     }
   }
-  /* While the verified fetch is still in flight, a small inline chip
-     says progress is loading; the page itself (levels, sets, names)
-     is already rendered from the local packs and config. */
-  var loadChip=document.getElementById("progressLoadingChip");
-  if(loadChip)loadChip.classList.toggle("hidden",state.profileFetchStatus!=="pending");
   /* Sets finished: verified mastered total when the tracker fetch
      succeeded, otherwise this visit's count — with placement credit
      split OUT of the finished number and shown separately as
