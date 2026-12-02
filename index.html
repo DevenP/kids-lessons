@@ -101,6 +101,7 @@
   .map-dots{display:flex;gap:6px;flex-wrap:wrap}
   .mapdot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card2);display:inline-flex;align-items:center;justify-content:center;font-size:.74rem;font-weight:800;color:var(--ink-soft)}
   .mapdot.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+  .mapdot.placed{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-dark)}
   .mapdot.current{border-color:var(--sun);background:var(--sun-soft);color:var(--ink)}
   /* Level cards */
   .level{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -117,6 +118,12 @@
   .setbtn small{display:block;font-weight:700;color:var(--ink-soft);font-size:.75rem}
   .setbtn.done{background:var(--good-soft);border-color:var(--good)}
   .setbtn.done small{color:var(--good)}
+  /* Placed-out sets: credited by the Placement Check, never worked.
+     Deliberately NOT the green "done" styling — a dashed teal button
+     labelled "Placed" so nobody mistakes placement credit for work
+     the child actually finished. Still tappable for practice. */
+  .setbtn.placed{background:var(--teal-soft);border-color:var(--teal);border-style:dashed}
+  .setbtn.placed small{color:var(--teal-dark)}
   /* Lesson view */
   .lesson-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
   .backbtn{background:var(--card);border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:800;min-height:44px}
@@ -347,7 +354,7 @@
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
-        <span class="statchip">✅ Sets finished: <b id="doneCount">0</b> / <span id="totalSets"></span></span>
+        <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
     </header>
 
@@ -457,7 +464,15 @@ function qNum(q,a,unit){return {q:q,a:a,unit:unit||""};}
 "use strict";
 /* ================= STUDENT CONFIG + CONTENT PACK BINDING =================
    Each student is keyed by an OPAQUE id (random letters+digits — never a
-   name, so one family can't guess another student's link). The engine
+   name, so a child's name never appears in a link). SECURITY NOTE, by
+   design: these ids are PUBLIC SHARE-LINK TOKENS, not secrets and not
+   access control. This is a static page, so the config ships in the
+   public source and anyone who downloads it can read every id. The ids
+   exist to route each family to the right child's lessons and to keep
+   names out of URLs — nothing more. Genuine access control would need
+   the server-backed design, which the owner has considered and
+   deferred; until then the links are shared only with each child's own
+   family, as share tokens. The engine
    reads ?student=<id> from the page URL and uses that entry's name, pack
    list, and code prefix. There is NO default student: a missing or
    unknown ?student= does not load any student's content — boot() shows
@@ -1554,6 +1569,70 @@ function bankedStarsFor(subject,li,si){
   var v=state.bankedByLesson[id];
   return (typeof v==="number"&&isFinite(v))?v:null;
 }
+/* ================= Placed-out sets =================
+   A set counts as PLACED (not finished) when the tracker credits it
+   only because the Placement Check put the child's starting level
+   past it: it is verified-complete, it sits in a level BEFORE the
+   placement starting level for its subject, and there is no evidence
+   the child ever actually worked it — no banked stars entry, no
+   submitted attempt in the tracker history, and no finish this
+   visit. A placed-range set the child later does for real (Alisha
+   working Level 1–2 sets after placing into Level 3) has attempts /
+   banked stars and keeps the normal Completed label. When the
+   tracker sent neither stars nor attempts data, placed and earned
+   cannot be told apart, so nothing is relabelled (old behavior). */
+function placementStartLevel(subject){
+  if(!state.placement)return null;
+  var v=subject==="math"?state.placement.mathLevel:state.placement.readLevel;
+  return (typeof v==="number"&&isFinite(v)&&v>=1)?v:null;
+}
+function isPlacedSet(subject,li,si){
+  var key=doneKey(subject,li,si);
+  if(!isVerifiedMastered(key))return false;
+  if(state.done[key])return false;
+  var start=placementStartLevel(subject);
+  if(start===null||li>=start-1)return false;
+  var hasEvidence=(state.bankedByLesson!==null)||(state.serverAttempts&&Object.keys(state.serverAttempts).length>0);
+  if(!hasEvidence)return false;
+  if(bankedStarsFor(subject,li,si)!==null)return false;
+  if(submittedAttemptCount(subject,li,si)>0)return false;
+  return true;
+}
+function levelPlacedCount(subject,li){
+  var n=0;
+  for(var si=0;si<levelSetCount(subject,li);si++)if(isPlacedSet(subject,li,si))n++;
+  return n;
+}
+function subjectPlacedCount(subject){
+  var levels=subject==="math"?MATH_LEVELS:READ_LEVELS;
+  var n=0;
+  levels.forEach(function(lv,li){n+=levelPlacedCount(subject,li);});
+  return n;
+}
+function placedSetCount(){
+  return subjectPlacedCount("math")+subjectPlacedCount("read");
+}
+/* Stars still waiting for checking, counted the banked way: per set,
+   only the improvement over what is already banked counts. A failed
+   attempt followed by a better retake in the same visit therefore
+   adds its stars ONCE (the retake's), never once per attempt — the
+   same rule the lifetime banked total uses, so the header total and
+   the checked total can never drift apart by a retake. */
+function pendingSessionStars(){
+  var total=0;
+  Object.keys(state.done).forEach(function(k){
+    var e=state.done[k];
+    if(!e)return;
+    var s=e.stars||0;
+    if(state.bankedByLesson){
+      var parts=k.split("-");
+      var b=bankedStarsFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10));
+      if(typeof b==="number")s=Math.max(0,s-b);
+    }
+    total+=s;
+  });
+  return total;
+}
 function renderHome(){
   /* Stars pill: with banked stars loaded from the tracker, show the
      LIFETIME total, with this visit's not-yet-checked stars appended
@@ -1562,15 +1641,25 @@ function renderHome(){
   var chip=document.getElementById("starsChip");
   if(chip){
     if(typeof state.bankedStars==="number"){
-      var pending=state.stars||0;
+      var pending=pendingSessionStars();
       chip.innerHTML="⭐ Stars: <b>"+state.bankedStars+"</b>"+(pending>0?" (+"+pending+" waiting for checking)":"");
     }else{
       chip.innerHTML='⭐ Stars this visit: <b>'+state.stars+"</b>";
     }
   }
   /* Sets finished: verified mastered total when the tracker fetch
-     succeeded, otherwise this visit's count. */
-  document.getElementById("doneCount").textContent=state.verifiedLoaded?state.verifiedMasteredTotal:Object.keys(state.done).length;
+     succeeded, otherwise this visit's count — with placement credit
+     split OUT of the finished number and shown separately as
+     "Placed", so a child who placed into Level 3 no longer appears
+     to have "finished" the Level 1–2 sets she never worked. */
+  var placedTotal=state.verifiedLoaded?placedSetCount():0;
+  var finishedTotal=state.verifiedLoaded?Math.max(0,state.verifiedMasteredTotal-placedTotal):Object.keys(state.done).length;
+  document.getElementById("doneCount").textContent=finishedTotal;
+  var placedPart=document.getElementById("placedPart");
+  if(placedPart){
+    placedPart.classList.toggle("hidden",placedTotal<=0);
+    if(placedTotal>0)document.getElementById("placedCount").textContent=placedTotal;
+  }
   var totalSetsEl=document.getElementById("totalSets");if(totalSetsEl)totalSetsEl.textContent=totalSetCount();
   renderPlacementBanner();
   renderGuidedFlow();
@@ -1749,10 +1838,14 @@ function setsHtmlFor(subject,li){
        sent them ("✓ 3 ⭐ · Completed"); 0 banked stars (or no stars
        data) keeps the plain label. A set finished this visit keeps
        this visit's score/stars — the banked value takes over on the
-       next load. */
+       next load. A PLACED set (placement credit only, never worked)
+       gets its own dashed style and "⏭ Placed" label instead of
+       "Completed" — the credit stands, but it is not labelled as
+       work the child finished. */
     var banked=bankedStarsFor(subject,li,si);
-    var vLabel=(banked&&banked>0)?"✓ "+banked+" ⭐ · Completed":"✓ Completed";
-    setsHtml+='<button class="setbtn'+((done||vDone)?" done":"")+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel)))+'</small></button>';
+    var placed=!done&&vDone&&isPlacedSet(subject,li,si);
+    var vLabel=placed?"⏭ Placed":((banked&&banked>0)?"✓ "+banked+" ⭐ · Completed":"✓ Completed");
+    setsHtml+='<button class="setbtn'+(placed?" placed":((done||vDone)?" done":""))+(isStartHere?" starthere":"")+'" data-subject="'+subject+'" data-level="'+li+'" data-set="'+si+'">'+(isStartHere?'<span class="start-badge">▶ Start here</span>':"")+'Set '+SET_NAMES[si]+'<small>'+(done?"✓ "+done.stars+" ⭐ · "+done.score+"/"+done.total:(vDone?vLabel:(learned?sub:freshLabel)))+'</small></button>';
   }
   return setsHtml;
 }
@@ -1786,10 +1879,14 @@ function levelSection(subject,lv,li){
   var finished=levelFinishedCount(subject,li);
   var complete=count>0&&finished>=count;
   var banked=levelBankedStars(subject,li);
+  var placedHere=levelPlacedCount(subject,li);
+  var earnedHere=finished-placedHere;
   var start=computeSubjectStart(subject);
   var summary;
-  if(complete)summary="✓ Completed — all "+count+" sets done"+(banked?" · ⭐ "+banked+" banked":"");
-  else if(finished>0)summary=finished+" of "+count+" sets done";
+  if(complete&&placedHere>0&&earnedHere<=0)summary="⏭ Placed — tested out of all "+count+" sets";
+  else if(complete&&placedHere>0)summary="✓ Done — "+earnedHere+" finished · "+placedHere+" placed"+(banked?" · ⭐ "+banked+" banked":"");
+  else if(complete)summary="✓ Completed — all "+count+" sets done"+(banked?" · ⭐ "+banked+" banked":"");
+  else if(finished>0)summary=finished+" of "+count+" sets done"+(placedHere>0?" · "+placedHere+" placed":"");
   else if(start&&start.li===li)summary="▶ Your level — start here";
   else summary="Not started yet";
   var expanded=isLevelExpanded(subject,li);
@@ -1854,9 +1951,11 @@ function progressMapHtml(subject){
       var key=doneKey(subject,li,si);
       var cls="mapdot";
       var mark=SET_NAMES[si];
-      if(isSetFinished(key)){cls+=" done";mark="✓";}
+      var placedDot=isSetFinished(key)&&isPlacedSet(subject,li,si);
+      if(placedDot){cls+=" placed";mark="»";}
+      else if(isSetFinished(key)){cls+=" done";mark="✓";}
       else if(start&&start.li===li&&start.si===si)cls+=" current";
-      html+='<span class="'+cls+'" title="Level '+(li+1)+' · Set '+SET_NAMES[si]+'">'+mark+'</span>';
+      html+='<span class="'+cls+'" title="Level '+(li+1)+' · Set '+SET_NAMES[si]+(placedDot?" · Placed (tested out)":"")+'">'+mark+'</span>';
     }
     html+='</span></div>';
   });
@@ -1869,11 +1968,16 @@ function renderProgressPanel(){
   var lifetime=hasBanked?state.bankedStars:state.stars;
   var mathStars=hasBanked?subjectBankedStars("math"):subjectSessionStars("math");
   var readStars=hasBanked?subjectBankedStars("read"):subjectSessionStars("read");
+  var mathPlaced=subjectPlacedCount("math"),readPlaced=subjectPlacedCount("read");
+  var mathLine=subjectFinishedCount("math")+' of '+subjectTotalSets("math")+' sets completed';
+  if(mathPlaced>0)mathLine=(subjectFinishedCount("math")-mathPlaced)+' sets finished · '+mathPlaced+' placed · of '+subjectTotalSets("math")+' sets';
+  var readLine=subjectFinishedCount("read")+' of '+subjectTotalSets("read")+' sets completed';
+  if(readPlaced>0)readLine=(subjectFinishedCount("read")-readPlaced)+' sets finished · '+readPlaced+' placed · of '+subjectTotalSets("read")+' sets';
   var html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
     +'<p class="prog-big">⭐ '+lifetime+'</p>'
     +'<div class="prog-rows">'
-    +'<p>🔢 Math — ⭐ '+mathStars+' stars · '+subjectFinishedCount("math")+' of '+subjectTotalSets("math")+' sets completed</p>'
-    +'<p>📖 Reading &amp; Writing — ⭐ '+readStars+' stars · '+subjectFinishedCount("read")+' of '+subjectTotalSets("read")+' sets completed</p>'
+    +'<p>🔢 Math — ⭐ '+mathStars+' stars · '+mathLine+'</p>'
+    +'<p>📖 Reading &amp; Writing — ⭐ '+readStars+' stars · '+readLine+'</p>'
     +'</div></section>';
   html+='<section class="level"><div class="level-head"><span class="lvl-tag read">🌟 Placement</span><h3>Placement Check</h3></div>';
   if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
@@ -1888,7 +1992,7 @@ function renderProgressPanel(){
   html+='</section>';
   html+='<section class="level"><div class="level-head"><span class="lvl-tag">🗺️ Map</span><h3>Your whole map</h3></div>'
     +progressMapHtml("math")+progressMapHtml("read")
-    +'<p class="sub" style="margin:10px 0 0">✓ = finished · the gold dot is your next set.</p></section>';
+    +'<p class="sub" style="margin:10px 0 0">✓ = finished · » = placed (you tested out of it) · the gold dot is your next set.</p></section>';
   host.innerHTML=html;
   var go=document.getElementById("progressGoToday");
   if(go)go.addEventListener("click",function(){switchTab("today");});
@@ -2219,6 +2323,13 @@ function makeCode(){
      this page and offers Retry with the exact same payload + code,
      plus a JSON download only as a last-resort fallback. */
 var APPS_SCRIPT_URL="https://script.google.com/macros/s/AKfycbx2x4704F3oSkNrdUUejl3bgpV6xFo1NF9jiXZtoWVLM_qFxSblT5HZpFWhMXdogZkjag/exec";
+/* The token below is a PUBLIC, SUBMISSION-ONLY client identifier, not a
+   secret: on a static page it cannot be hidden, and by design it
+   authorizes nothing beyond posting a lesson/placement submission to
+   the tracker. The Apps Script endpoint enforces the real boundary
+   server-side — every privileged/admin operation requires a separate
+   admin token that is never shipped in this page. Do not reuse this
+   value as a credential anywhere else. */
 var APPS_SCRIPT_TOKEN="siya-submit-7dcdb3cb";
 function localDateStr(){
   var d=new Date();
@@ -2393,8 +2504,17 @@ function submitLesson(){
   }
   var stars=starsFor(score,total);
   /* writing effort adds to the celebration but the recorded score stays the graded score */
-  state.stars+=stars;
-  state.done[doneKey(lesson.subject,lesson.li,lesson.si)]={score:score,total:total,stars:stars,date:localDateStr()};
+  /* Session stars are BANKED per set, never summed per attempt: a
+     set keeps only its best attempt this visit, and state.stars is
+     recomputed from the per-set entries. A 1-star try followed by a
+     3-star retake therefore counts 3 stars this visit, not 1 + 3 —
+     the same best-per-set rule the tracker's lifetime total uses. */
+  var thisKey=doneKey(lesson.subject,lesson.li,lesson.si);
+  var prevEntry=state.done[thisKey];
+  if(!prevEntry||stars>=(prevEntry.stars||0)){
+    state.done[thisKey]={score:score,total:total,stars:stars,date:localDateStr()};
+  }
+  state.stars=Object.keys(state.done).reduce(function(sum,k){return sum+(state.done[k].stars||0);},0);
   /* This submission counts as an attempt at the set: the next fresh
      attempt (e.g. via the success card's Retake button) gets a shifted
      math seed, so its problems differ from this attempt's. */
