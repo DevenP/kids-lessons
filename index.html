@@ -399,7 +399,7 @@
       <h1><span data-student-poss>Student&rsquo;s</span> Lessons</h1>
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
-        <span class="statchip" id="starsChip">⭐ Stars this visit: <b id="starCount">0</b></span>
+        <span class="statchip hidden" id="starsChip"></span>
         <span class="statchip hidden" id="progressLoadingChip"><span class="progress-spinner progress-spinner-sm" aria-hidden="true"></span>Loading your progress…</span>
         <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
@@ -1742,17 +1742,29 @@ function starTotalDisplay(){
 function setWord(n){return n===1?"set":"sets";}
 function renderHome(){
   /* Stars pill: with banked stars loaded from the tracker, show the
-     single LIFETIME total, with this visit's not-yet-checked stars
-     appended as a pending hint. Without them (fetch failed / older
-     backend), keep the visit-only label. */
+     single LIFETIME total (always visible), with this visit's
+     not-yet-checked stars appended as a pending hint ONLY once at
+     least one has been earned — no "(+0 waiting…)" zero state.
+     Without banked stars (fetch pending / failed / older backend),
+     the pill is the visit indicator itself: hidden entirely while
+     this visit's unbanked total is 0, then shown as the same
+     "+N waiting for checking" hint once it is positive. */
   var chip=document.getElementById("starsChip");
   if(chip){
     if(typeof state.bankedStars==="number"){
       var pending=pendingSessionStars();
       chip.innerHTML="⭐ Stars: <b>"+state.bankedStars+"</b>"
         +(pending>0?" (+"+pending+" waiting for checking)":"");
+      chip.classList.remove("hidden");
     }else{
-      chip.innerHTML="⭐ Stars this visit: <b>"+sessionStarsTotal()+"</b>";
+      var visitStars=sessionStarsTotal();
+      if(visitStars>0){
+        chip.innerHTML="⭐ +"+visitStars+" waiting for checking";
+        chip.classList.remove("hidden");
+      }else{
+        chip.innerHTML="";
+        chip.classList.add("hidden");
+      }
     }
   }
   /* While the verified fetch is still in flight, a small inline chip
@@ -1981,7 +1993,18 @@ function renderGuidedFlow(){
   if(guidedAllDoneToday(targets)){
     var hasBanked=typeof state.bankedStars==="number";
     var starTotal=starTotalDisplay();
-    host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b></p></section>';
+    /* Star line follows the header pill's rule: the lifetime total
+       always shows when it is known (with the pending hint only when
+       positive); without it, the visit line appears only once this
+       visit has actually earned stars — never a zero state. */
+    var starLine="";
+    if(hasBanked){
+      var pendingDone=pendingSessionStars();
+      starLine='<p style="margin:0">⭐ Lifetime stars: <b>'+starTotal+'</b>'+(pendingDone>0?' (+'+pendingDone+' waiting for checking)':'')+'</p>';
+    }else if(starTotal>0){
+      starLine='<p style="margin:0">⭐ +'+starTotal+' waiting for checking</p>';
+    }
+    host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p>'+starLine+'</section>';
     wireRedoButtons(host);
     return;
   }
@@ -2215,12 +2238,19 @@ function renderProgressPanel(){
     }
     return subjectFinishedCount(subject)+' of '+total+' sets completed';
   }
-  var html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
+  /* Same rule as the header pill: with a banked total the stars
+     section always shows the lifetime tally; without one it IS the
+     visit tally, so it renders only once this visit has earned
+     stars — no "Stars this visit: 0" zero state. */
+  var html='';
+  if(hasBanked||lifetimeStars>0){
+    html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
     +'<p class="prog-big">⭐ '+lifetimeStars+'</p>'
     +'<div class="prog-rows">'
     +'<p>🔢 Math — '+starBits(mathStars)+' · '+setsLine("math")+'</p>'
     +'<p>📖 Reading &amp; Writing — '+starBits(readStars)+' · '+setsLine("read")+'</p>'
     +'</div></section>';
+  }
   html+='<section class="level"><div class="level-head"><span class="lvl-tag read">🌟 Placement</span><h3>Placement Check</h3></div>';
   if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
     html+='<p class="sub" style="margin-bottom:0">Checking your profile…</p>';
