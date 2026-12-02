@@ -184,6 +184,15 @@
   .verdict.pass{background:var(--teal-soft);color:var(--teal-dark)}
   .verdict.repeat{background:var(--amber-soft);color:var(--amber)}
   .result-meta{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  /* Latest verified results — standalone card below This week (Overview) */
+  .results-card{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .results-card h2{margin:0 0 12px;font-family:"Newsreader",serif;font-size:26px;line-height:1.1}
+  .results-card .result-item:last-child{margin-bottom:0}
+  .result-note-raw{color:var(--muted);font-size:12.5px}
+  .result-plain{color:var(--ink);font-weight:600}
+  /* Needs-to-redo chip on Recent Work cards (REPEAT verdict) */
+  .work-redo{margin-left:auto;background:var(--amber-soft);color:var(--amber);border:1px solid #FDE68A}
+  @media (prefers-color-scheme: dark){ .work-redo{border-color:#453610} }
   /* Recent work — submissions (sent in, waiting or checked) */
   .live-work{padding:0 16px 16px}
   .live-work h3{margin:4px 2px 4px;font-size:16px}
@@ -324,8 +333,9 @@
     </div>
   </div>
 
-  <!-- VERIFYING STATE: shown briefly while a ?student= link is checked -->
-  <div id="checkingState">
+  <!-- VERIFYING STATE: legacy full-screen loader, kept hidden — the page
+       shell now renders immediately and live sections fill in inline. -->
+  <div id="checkingState" hidden>
     <div class="checking-wrap" role="status" aria-live="polite">
       <span class="eyebrow"><i></i> Parent View</span>
       <div class="spinner" aria-hidden="true"></div>
@@ -352,12 +362,12 @@
     </div>
   </div>
 
-  <div id="studentContent" hidden>
+  <div id="studentContent">
 
   <!-- HERO -->
   <div class="hero" id="pageHero">
-    <span class="eyebrow"><i></i> For <span class="sname">your child</span>'s parents</span>
-    <h1><span class="sname">your child</span>'s learning,<br><em>at a glance.</em></h1>
+    <span class="eyebrow"><i></i><span>For <span class="sposs">your child's</span> parents</span></span>
+    <h1><span class="sposs">your child's</span> learning,<br><em>at a glance.</em></h1>
     <p class="lede">Hi — this page is for you. <span class="sname">your child</span> is starting a Kumon-style daily practice program in <strong>Math and Reading &amp; Writing</strong>. Small steps, every day, until each skill is fast and solid — then <span class="pn-sub">they</span> <span class="pv" data-s="moves" data-p="move">move</span> up.</p>
     <div class="hero-meta">
       <div class="pill">8 levels <span>per subject</span></div>
@@ -371,7 +381,7 @@
         <h2>Want to see what <span class="sname">your child</span> sees?</h2>
         <p>This is the student page — the lessons themselves. You can open it to preview a set, or share it to <span class="pn-poss">their</span> device.</p>
       </div>
-      <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open <span class="sname">your child</span>'s lessons →</a>
+      <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener"><span>Open <span class="sposs">your child's</span> lessons →</span></a>
     </div>
   </div>
 
@@ -413,11 +423,13 @@
     </div>
   </div>
 
-  <!-- WEEKLY SUMMARY + WORTH A LOOK: populated by renderOverviewExtras()
-       from the same progress payload (submissions feed, results, attempts
-       map). The weekly card always renders once data loads; the
-       worth-a-look mount stays empty unless a set qualifies. -->
+  <!-- WEEKLY SUMMARY + INSIGHT + RESULTS + WORTH A LOOK: populated by
+       renderOverviewExtras() / render() from the same progress payload.
+       Order on Overview: Live progress, This week, below-level insight
+       (when it applies), Latest verified results (3), Worth a look. -->
   <div id="weeklyMount"></div>
+  <div id="insightMount"></div>
+  <div id="resultsMount"></div>
   <div id="worthMount"></div>
 
   <!-- STARTING POINT SNAPSHOT: shown only when this student has a placement
@@ -576,10 +588,10 @@
   <!-- BOTTOM CTA + NOTE -->
   <div class="cta-bar" style="margin-top:36px">
     <div>
-      <h2><span class="sname">your child</span>'s lessons, ready when <span class="pn-sub">they</span> <span class="pv" data-s="is" data-p="are">are</span></h2>
+      <h2><span class="sposs">your child's</span> lessons, ready when <span class="pn-sub">they</span> <span class="pv" data-s="is" data-p="are">are</span></h2>
       <p>Bookmark this on <span class="pn-poss">their</span> device, or open it yourself to see exactly what <span class="pn-sub">they</span>’ll be working on.</p>
     </div>
-    <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener">Open <span class="sname">your child</span>'s lessons →</a>
+    <a class="btn lessons-link" href="https://devenp.github.io/kids-lessons/" target="_blank" rel="noopener"><span>Open <span class="sposs">your child's</span> lessons →</span></a>
   </div>
 
   <div class="note">
@@ -636,16 +648,38 @@
     if (errorEl) errorEl.hidden = false;
     document.title = 'Parent View';
   }
-  function showContent(){
-    verified = true;
+  function showShell(){
     if (checkingEl) checkingEl.hidden = true;
     if (lockedEl) lockedEl.hidden = true;
     if (errorEl) errorEl.hidden = true;
     if (contentEl) contentEl.hidden = false;
   }
+  function showContent(){
+    verified = true;
+    showShell();
+  }
+  // Finding 7: the shell and static sections render immediately; only the
+  // live-data sections wait on the fetch, with a small inline state.
+  function showShellLoading(){
+    showShell();
+    if (container) container.innerHTML = '<div class="live-loading">Loading live progress…</div>';
+    if (badge) { badge.classList.remove('is-fallback'); badge.innerHTML = '<i></i> Loading'; }
+  }
+  function showInlineLoadError(){
+    showShell();
+    if (container) container.innerHTML = '<div class="live-fallback-note">Couldn\u2019t load the latest progress — pull to refresh or reopen this link to try again. The rest of this page (curriculum, how it works) is still here below.</div>';
+    if (badge) { badge.classList.add('is-fallback'); badge.textContent = 'Couldn\u2019t load'; }
+  }
+  function possessiveOf(name){
+    var n = String(name == null ? '' : name).trim();
+    if (!n) return n;
+    return /s$/i.test(n) ? n + '\u2019' : n + '\u2019s';
+  }
   function applyName(){
     var spans = document.querySelectorAll('.sname');
     for (var i = 0; i < spans.length; i++) spans[i].textContent = selectedName;
+    var poss = document.querySelectorAll('.sposs');
+    for (var k = 0; k < poss.length; k++) poss[k].textContent = possessiveOf(selectedName);
     document.title = 'Parent View — ' + selectedName;
     var links = document.querySelectorAll('.lessons-link');
     for (var j = 0; j < links.length; j++) links[j].href = LESSONS_BASE + '?student=' + encodeURIComponent(selectedId);
@@ -698,12 +732,13 @@
     return v !== '' && v === selectedId;
   }
   function fallback(){
-    // Load failure / timeout: the link could not be verified, so no student
-    // content is shown at all — just a neutral retry notice. (The verified
-    // render path still shows the starting point when a valid student simply
-    // has no progress rows yet.)
+    // Load failure / timeout (finding 7): the shell is already on screen,
+    // so the failure lands as an inline note inside Live progress rather
+    // than replacing the whole page. No personal data is shown — the shell
+    // only ever carries the generic "your child" placeholders until a link
+    // is verified.
     if (!selectedId) { showLocked(); return; }
-    showLoadError();
+    showInlineLoadError();
   }
   // ---- Submissions (Apps Script v5.2+) ----
   // The progress response MAY include a "submissions" array. When it doesn't
@@ -744,6 +779,33 @@
     if(!s) return '';
     return (s.indexOf('%') > -1 || s.indexOf('/') > -1) ? s : s + '%';
   }
+  function fmtDuration(v){
+    var n = parseFloat(v);
+    if (isNaN(n) || n <= 0) return '';
+    var total = Math.round(n);
+    var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+    var ss = (sec < 10 ? '0' : '') + sec;
+    if (h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
+    return m + ':' + ss;
+  }
+  // "Level 1 · Set C" for a submission: prefer its own level/set fields,
+  // fall back to parsing the lesson_id.
+  function subLevelSet(item){
+    var lvl = item ? item.level : null;
+    var set = item ? item.set : null;
+    var lvlTxt = '';
+    if (lvl !== undefined && lvl !== null && String(lvl).trim() !== '') {
+      var lm = String(lvl).match(/(\d+)/);
+      lvlTxt = lm ? lm[1] : String(lvl).trim();
+    }
+    var setTxt = '';
+    if (set !== undefined && set !== null && String(set).trim() !== '') {
+      var sm = String(set).trim().toUpperCase().match(/([A-F])\b/) || String(set).trim().toUpperCase().match(/([A-F])$/);
+      setTxt = sm ? sm[1] : String(set).trim();
+    }
+    if (lvlTxt && setTxt) return 'Level ' + lvlTxt + ' · Set ' + setTxt;
+    return '';
+  }
   function normAns(v){ return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g,' '); }
   function answerState(a){
     // Returns {given, correct, ok} with ok true/false/null (null = unknown).
@@ -779,19 +841,28 @@
     if (item && item.writing_text != null && String(item.writing_text).trim() !== '') return { key:'reading', label:'Reading & Writing' };
     return { key:'other', label:'' };
   }
-  function buildWorkItem(s){
+  function buildWorkItem(s, opts){
+    opts = opts || {};
     var details = document.createElement('details');
     details.className = 'work-item';
     var subj = subSubject(s);
     details.setAttribute('data-subject', subj.key);
     var summary = document.createElement('summary');
-    if (subj.label) {
+    if (subj.label || opts.needsRedo) {
       var labelRow = document.createElement('div');
       labelRow.className = 'work-label-row';
-      var subjEl = document.createElement('span');
-      subjEl.className = 'work-subject ' + subj.key;
-      subjEl.textContent = subj.label;
-      labelRow.appendChild(subjEl);
+      if (subj.label) {
+        var subjEl = document.createElement('span');
+        subjEl.className = 'work-subject ' + subj.key;
+        subjEl.textContent = subj.label;
+        labelRow.appendChild(subjEl);
+      }
+      if (opts.needsRedo) {
+        var redoEl = document.createElement('span');
+        redoEl.className = 'verdict repeat work-redo';
+        redoEl.textContent = 'Needs to redo';
+        labelRow.appendChild(redoEl);
+      }
       summary.appendChild(labelRow);
     }
     var top = document.createElement('div');
@@ -810,10 +881,19 @@
     var metaParts = [];
     var when = fmtDateText(subField(s, ['date','submitted_at','timestamp','time','created_at']));
     if (when) metaParts.push(when);
+    var levelSet = subLevelSet(s);
+    if (!levelSet) {
+      var lp = lessonIdParts(subField(s, ['lesson_id','lessonId']));
+      if (lp) levelSet = 'Level ' + lp.level + ' · Set ' + lp.set;
+    }
+    if (levelSet) metaParts.push(levelSet);
+    var dur = fmtDuration(subField(s, ['time_seconds','duration_seconds','duration','elapsed_seconds','time_taken','seconds']));
+    if (dur) metaParts.push(dur);
     var score = fmtScoreText(subField(s, ['score','score_percent','percent']));
     if (score) metaParts.push('Score: ' + score);
     var code = String(subField(s, ['code']) || '');
     if (code) metaParts.push('Code: ' + code);
+    if (opts.tryNum) metaParts.push('Try ' + opts.tryNum);
     meta.textContent = metaParts.join(' · ');
     summary.appendChild(meta);
     var toggle = document.createElement('div');
@@ -936,6 +1016,34 @@
     } else {
       sorted.reverse(); // tracker order is oldest first
     }
+    // Verdicts by submission code (from this student's verified results),
+    // so a REPEAT can be flagged on the card itself.
+    var verdictByCode = {};
+    if (Array.isArray(data.results)) {
+      data.results.slice(1).forEach(function(r){
+        if (!r || !rowMatches(r, 6)) return;
+        var c = String(r[0] || '');
+        if (c) verdictByCode[c] = String(r[2] || '').toUpperCase();
+      });
+    }
+    // Attempt numbering per set, counted oldest-first across ALL of this
+    // student's submissions for the set (not just the ones displayed).
+    var countsByLesson = {};
+    var chronological = mine.slice().sort(function(a, b){
+      var ta = subDate(a), tb = subDate(b);
+      if (isNaN(ta) && isNaN(tb)) return 0;
+      if (isNaN(ta)) return 1;
+      if (isNaN(tb)) return -1;
+      return ta - tb;
+    });
+    chronological.forEach(function(s){
+      if (subIsPlacementAny(s)) return;
+      var p = lessonIdParts(subField(s, ['lesson_id','lessonId']));
+      var key = p ? p.id : 'title:' + String(subField(s, ['title','skill','lesson','name']) || '');
+      countsByLesson[key] = (countsByLesson[key] || 0) + 1;
+      s.__tryKey = key;
+      s.__tryNum = countsByLesson[key];
+    });
     sorted = sorted.slice(0, 10);
     var wrap = document.createElement('div');
     wrap.className = 'live-work';
@@ -944,12 +1052,20 @@
     wrap.appendChild(h);
     var hint = document.createElement('p');
     hint.className = 'work-hint';
-    hint.textContent = 'Everything ' + selectedName + ' has sent in — tap an item to see the answers.';
+    hint.textContent = capPron(PRONOUNS.poss) + ' most recent work — tap an item to see the answers.';
     wrap.appendChild(hint);
     // Subject filter: All / Math / Reading & Writing. In-memory only —
     // tapping a chip shows just that subject; placement & other items
     // appear under All. Counts reflect the items shown below.
-    var builtItems = sorted.map(function(s){ return buildWorkItem(s); });
+    var builtItems = sorted.map(function(s){
+      var code = String(subField(s, ['code']) || '');
+      var verdict = code ? (verdictByCode[code] || '') : '';
+      var total = s.__tryKey ? (countsByLesson[s.__tryKey] || 0) : 0;
+      return buildWorkItem(s, {
+        tryNum: total > 1 ? (s.__tryNum || 0) : 0,
+        needsRedo: verdict.indexOf('REPEAT') > -1 && verdict.indexOf('PASS') < 0
+      });
+    });
     var counts = { all: builtItems.length, math: 0, reading: 0 };
     builtItems.forEach(function(it){
       var k = it.getAttribute('data-subject');
@@ -1202,6 +1318,45 @@
     });
     return earned;
   }
+  // Placement starting level per subject, derived from the PLACEMENT
+  // results' next_lesson (e.g. a placement result pointing at math-L3-A
+  // means Math starts at Level 3). Empty when it can't be derived — callers
+  // must treat an empty map as "not reliable" and skip level/practice
+  // splits rather than guess.
+  function placementStarts(results, mySubs){
+    var starts = {};
+    var placementCodes = {};
+    (mySubs || []).forEach(function(s){
+      if (!subIsPlacementAny(s)) return;
+      var c = String(subField(s, ['code']) || '');
+      if (c) placementCodes[c] = true;
+    });
+    (results || []).forEach(function(r){
+      var code = String(r[0] || '');
+      var isPlacement = placementCodes[code] || String(r[7] || '').toUpperCase() === 'PLACEMENT';
+      if (!isPlacement) return;
+      var p = lessonIdParts(r[5]);
+      if (p && starts[p.key] == null) starts[p.key] = p.level;
+    });
+    return starts;
+  }
+  // Plain-English first line for a result's grader notes (finding 8).
+  // Returns '' when no plain rendering is derivable — the raw note is
+  // then shown as-is (minus its leading PASS/REPEAT token).
+  function plainNoteFor(notesRaw, verdict){
+    var low = String(notesRaw || '').toLowerCase();
+    var isPass = String(verdict || '').toUpperCase().indexOf('PASS') > -1;
+    if (low.indexOf('already mastered via placement') > -1 || low.indexOf('below current') > -1) {
+      return (isPass ? 'Passed' : 'Checked') + ' — this was review below ' + PRONOUNS.poss + ' current level.';
+    }
+    if (low.indexOf('retake') > -1) {
+      return isPass ? 'Passed on a retake.' : 'A retake — not quite yet; this set will come around again.';
+    }
+    return '';
+  }
+  function cleanRawNote(notesRaw){
+    return String(notesRaw || '').replace(/^\s*(PASS|REPEAT)\b\s*[—–-]?\s*/i, '').trim();
+  }
   function fmtUpdated(d){
     var time;
     try { time = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); }
@@ -1266,6 +1421,12 @@
       // best, so a weak first try followed by a strong retake contributes
       // the retake's stars once — never both attempts added together.
       var starsWeek = 0;
+      // Level vs practice split of this week's banked stars: reliable only
+      // when the placement starts are derivable AND every in-window delta
+      // can be classified against them. Otherwise the split stays hidden
+      // and the total is shown on its own (never guessed).
+      var startsMap = placementStarts(results, mySubs);
+      var starsLevel = 0, starsPractice = 0, splitReliable = Object.keys(startsMap).length > 0;
       var bankedBest = {};
       var attemptsInOrder = mySubs.filter(function(s){
         return !subIsPlacementAny(s) && subIsVerified(s);
@@ -1283,7 +1444,18 @@
         var prev = bankedBest[key] || 0;
         if (st > prev) {
           var t = subDate(s);
-          if (!isNaN(t) && t >= now - WEEK && t <= now + DAY) starsWeek += st - prev;
+          if (!isNaN(t) && t >= now - WEEK && t <= now + DAY) {
+            var delta = st - prev;
+            starsWeek += delta;
+            if (splitReliable) {
+              if (p && startsMap[p.key] != null) {
+                if (p.level >= startsMap[p.key]) starsLevel += delta;
+                else starsPractice += delta;
+              } else {
+                splitReliable = false;
+              }
+            }
+          }
           bankedBest[key] = st;
         }
       });
@@ -1328,6 +1500,12 @@
         stats.appendChild(cell);
       });
       card.appendChild(stats);
+      if (splitReliable && starsPractice > 0) {
+        var splitNote = document.createElement('p');
+        splitNote.className = 'week-note';
+        splitNote.textContent = 'Of this week\u2019s stars: ' + starsLevel + ' from new work at ' + PRONOUNS.poss + ' level · ' + starsPractice + ' from practice below it.';
+        card.appendChild(splitNote);
+      }
       if (!sentWeek) {
         var note = document.createElement('p');
         note.className = 'week-note';
@@ -1340,9 +1518,21 @@
       card.appendChild(ct);
       var chart = document.createElement('div');
       chart.className = 'week-chart';
+      // Finding 11: the chart starts at the week of the placement (or the
+      // first submission, whichever is earlier) — no pre-enrollment zero
+      // weeks. Capped at 6 weeks back, as before.
+      var enrollStart = NaN;
+      mySubs.forEach(function(s){
+        var t = subDate(s);
+        if (!isNaN(t) && (isNaN(enrollStart) || t < enrollStart)) enrollStart = t;
+      });
+      var numWeeks = 6;
+      if (!isNaN(enrollStart)) {
+        numWeeks = Math.min(6, Math.max(1, Math.floor((now - enrollStart) / WEEK) + 1));
+      }
       var max = 1, bi;
-      for (bi = 0; bi < 6; bi++) if (buckets[bi] > max) max = buckets[bi];
-      for (bi = 5; bi >= 0; bi--) {
+      for (bi = 0; bi < numWeeks; bi++) if (buckets[bi] > max) max = buckets[bi];
+      for (bi = numWeeks - 1; bi >= 0; bi--) {
         var count = buckets[bi];
         var col = document.createElement('div');
         col.className = 'week-col' + (bi === 0 ? ' current' : '');
@@ -1369,6 +1559,66 @@
       card.appendChild(chart);
       mount.innerHTML = '';
       mount.appendChild(card);
+    }
+
+    // 2b) Below-level insight (finding 10): every submission in the last
+    // 7 days sits below this student's current level in its subject ->
+    // say so plainly, and name the next new work (Math first).
+    var insightMount = document.getElementById('insightMount');
+    if (insightMount) {
+      insightMount.innerHTML = '';
+      var curByKey = {};
+      (progress || []).forEach(function(r){
+        var subj = String(r[0] || '').toLowerCase();
+        var key = subj.indexOf('math') > -1 ? 'math' : (subj.indexOf('read') > -1 ? 'reading' : null);
+        if (!key || curByKey[key]) return;
+        var lvlM = String(r[1] == null ? '' : r[1]).match(/(\d+)/);
+        var setM = String(r[2] == null ? '' : r[2]).toUpperCase().match(/([A-F])/);
+        if (!lvlM) return;
+        curByKey[key] = { level: parseInt(lvlM[1], 10), set: setM ? setM[1] : '',
+                          label: key === 'math' ? 'Math' : 'Reading & Writing' };
+      });
+      var weekSubs = mySubs.filter(function(s){
+        if (subIsPlacementAny(s)) return false;
+        var t = subDate(s);
+        return !isNaN(t) && t >= now - WEEK && t <= now + DAY;
+      });
+      var weekParts = [];
+      var allBelow = weekSubs.length > 0;
+      weekSubs.forEach(function(s){
+        var p = lessonIdParts(subField(s, ['lesson_id','lessonId']));
+        if (!p || !curByKey[p.key] || !(p.level < curByKey[p.key].level)) { allBelow = false; return; }
+        weekParts.push(p);
+      });
+      if (allBelow) {
+        var startLevels = [];
+        var seenLvl = {};
+        weekParts.forEach(function(p){
+          var L = curByKey[p.key].level;
+          if (!seenLvl[L]) { seenLvl[L] = true; startLevels.push(L); }
+        });
+        var belowPhrase = startLevels.length === 1
+          ? 'below ' + PRONOUNS.poss + ' Level ' + startLevels[0] + ' start'
+          : 'below ' + PRONOUNS.poss + ' current starting levels';
+        var nextList = [];
+        ['math', 'reading'].forEach(function(k){
+          if (curByKey[k]) nextList.push(curByKey[k].label + ' · Level ' + curByKey[k].level + (curByKey[k].set ? ' · Set ' + curByKey[k].set : ''));
+        });
+        var icard = document.createElement('div');
+        icard.className = 'insight-card';
+        var ih = document.createElement('h2');
+        ih.textContent = 'All review this week';
+        icard.appendChild(ih);
+        var ip = document.createElement('p');
+        ip.className = 'insight-sub';
+        var txt = 'All ' + weekSubs.length + ' set' + (weekSubs.length === 1 ? '' : 's') + ' this week were review ' + belowPhrase + ' — good practice.';
+        if (nextList.length) {
+          txt += ' ' + capPron(PRONOUNS.poss) + ' next new work is ' + nextList.join(' and ') + '.';
+        }
+        ip.textContent = txt;
+        icard.appendChild(ip);
+        insightMount.appendChild(icard);
+      }
     }
 
     // 3) Worth a look: 3+ attempts on a set that isn't mastered yet.
@@ -1469,27 +1719,55 @@
       html += '<div class="live-subjects"><div class="live-subject"><small>Math</small><h3>Level 1 · Set 1A</h3><p>0 sets mastered</p></div><div class="live-subject"><small>Reading &amp; Writing</small><h3>Level 1 · Starting set</h3><p>0 sets mastered</p></div></div>';
       html += '<div class="live-empty" style="margin:16px 16px 0">No progress recorded for ' + esc(selectedName) + ' yet — this is the starting point. The first verified results will appear below.</div>';
     }
-    html += '<div class="live-results"><h3>Latest verified results</h3>';
-    if(!results.length){
-      html += '<div class="live-empty" style="margin:0">No lessons verified yet — ' + esc(selectedName) + '\'s first results will appear here.</div>';
-    } else {
-      var recent = results.slice().reverse().slice(0,8);
-      recent.forEach(function(r){
-        var code = esc(r[0]||'Lesson');
-        var when = fmtDate(r[1]);
-        var verdictRaw = String(r[2]||'').trim();
-        var verdict = verdictRaw.toUpperCase();
-        var cls = verdict.indexOf('PASS')>-1 ? 'pass' : 'repeat';
-        var label = verdict || 'VERIFIED';
-        var score = r[3]===''||r[3]==null?'':esc(r[3])+(String(r[3]).indexOf('%')>-1?'':'%');
-        var notes = esc(r[4]||'');
-        var next = esc(r[5]||'');
-        html += '<div class="result-item"><div class="result-top"><span class="result-code">'+code+'</span><span class="verdict '+cls+'">'+esc(label)+'</span></div><div class="result-meta">'+when+(score?' · Score: '+score:'')+(notes?' · '+notes:'')+(next?'<br>Next: '+next:'')+'</div></div>';
-      });
-    }
-    html += '</div>';
     container.innerHTML = html;
-    if(badge){ badge.innerHTML = '<i></i> Live'; }
+    if(badge){ badge.classList.remove('is-fallback'); badge.innerHTML = '<i></i> Live'; }
+    // Latest verified results — its own card under This week (finding 8),
+    // capped at 3 (Recent Work covers the full list) and written in parent
+    // language: skill title + level/set as the heading, code as small
+    // print, plain-English note first, "Next up: Math · Level 3 · Set A".
+    var resultsMount = document.getElementById('resultsMount');
+    if (resultsMount) {
+      var subByCode = {};
+      (Array.isArray(data.submissions) ? data.submissions.filter(subBelongs) : []).forEach(function(s){
+        var c = String(subField(s, ['code']) || '');
+        if (c) subByCode[c] = s;
+      });
+      var rhtml = '<div class="results-card"><h2>Latest verified results</h2>';
+      if(!results.length){
+        rhtml += '<div class="live-empty" style="margin:0">No lessons verified yet — ' + esc(possessiveOf(selectedName)) + ' first results will appear here.</div>';
+      } else {
+        var recent = results.slice().reverse().slice(0,3);
+        recent.forEach(function(r){
+          var code = String(r[0]||'');
+          var sub = code ? subByCode[code] : null;
+          var parts = lessonIdParts(r[7]) || (sub ? lessonIdParts(subField(sub, ['lesson_id','lessonId'])) : null);
+          var title = sub ? String(subField(sub, ['skill','title','lesson','name']) || '') : '';
+          if (!title) title = parts ? parts.label + ' lesson' : 'Lesson set';
+          var heading = title + (parts ? ' · Level ' + parts.level + ' · Set ' + parts.set : '');
+          var when = fmtDate(r[1]);
+          var verdictRaw = String(r[2]||'').trim();
+          var verdict = verdictRaw.toUpperCase();
+          var cls = verdict.indexOf('PASS')>-1 ? 'pass' : 'repeat';
+          var label = verdict || 'VERIFIED';
+          var score = r[3]===''||r[3]==null?'':esc(r[3])+(String(r[3]).indexOf('%')>-1?'':'%');
+          var plain = plainNoteFor(r[4], verdict);
+          var rawClean = cleanRawNote(r[4]);
+          var nextParts = lessonIdParts(r[5]);
+          var nextTxt = nextParts ? ('Next up: ' + nextParts.label + ' · Level ' + nextParts.level + ' · Set ' + nextParts.set) : (r[5] ? 'Next up: ' + esc(r[5]) : '');
+          var meta = when + (score ? ' · Score: ' + score : '') + (code ? ' · Code: ' + esc(code) : '');
+          if (plain) {
+            meta += '<br><span class="result-plain">' + esc(plain) + '</span>';
+            if (rawClean) meta += '<br><span class="result-note-raw">Checker note: ' + esc(rawClean) + '</span>';
+          } else if (rawClean) {
+            meta += ' · ' + esc(rawClean);
+          }
+          if (nextTxt) meta += '<br>' + nextTxt;
+          rhtml += '<div class="result-item"><div class="result-top"><span class="result-code">'+esc(heading)+'</span><span class="verdict '+cls+'">'+esc(label)+'</span></div><div class="result-meta">'+meta+'</div></div>';
+        });
+      }
+      rhtml += '</div>';
+      resultsMount.innerHTML = rhtml;
+    }
     // Submissions feed (v5.2+): Recent work + placement status. No-ops when
     // the response has no "submissions" field (older script).
     renderRecentWork(data);
@@ -1501,6 +1779,10 @@
   }
   // Missing personal link: locked immediately, without fetching any data.
   if (!selectedId) { showLocked(); return; }
+  // Finding 7: show the shell (hero, tabs, curriculum, how-it-works) right
+  // away; Live progress carries a small inline loading state until the
+  // fetch lands, and an inline retry note if it fails.
+  showShellLoading();
   // Timeout guard
   var done=false;
   var timer=setTimeout(function(){ if(!done){ done=true; fallback(); } }, 12000);
