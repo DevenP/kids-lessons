@@ -1179,6 +1179,29 @@
     });
     return mastered;
   }
+  // Sets this student has genuinely earned: a PASS verdict in the results,
+  // joined to a lesson id directly or via the submissions feed by code.
+  // Unlike buildMasteredLessons, this never credits sets from the progress
+  // pointers — so (tracker mastered count − earned) is exactly the
+  // placement credit, which the Live progress cards label "Placed".
+  function buildEarnedLessons(results, mySubs){
+    var earned = {};
+    function mark(raw){ var p = lessonIdParts(raw); if (p) earned[p.id] = true; }
+    var byCode = {};
+    (mySubs || []).forEach(function(s){
+      var code = String(subField(s, ['code']) || '');
+      var lid = subField(s, ['lesson_id','lessonId']);
+      if (code && lid) byCode[code] = lid;
+    });
+    (results || []).forEach(function(r){
+      var verdict = String(r[2] || '').toUpperCase();
+      if (verdict.indexOf('PASS') < 0) return;
+      if (r[7]) mark(r[7]);
+      var code = String(r[0] || '');
+      if (code && byCode[code]) mark(byCode[code]);
+    });
+    return earned;
+  }
   function fmtUpdated(d){
     var time;
     try { time = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); }
@@ -1229,13 +1252,40 @@
     // 2) Weekly summary: last 7 days from the submissions feed + results.
     var mount = document.getElementById('weeklyMount');
     if (mount) {
-      var sentWeek = 0, starsWeek = 0;
+      var sentWeek = 0;
       mySubs.forEach(function(s){
         if (subIsPlacementAny(s)) return;
         var t = subDate(s);
         if (isNaN(t) || t < now - WEEK || t > now + DAY) return;
         sentWeek++;
-        if (subIsVerified(s)) starsWeek += subStars(s);
+      });
+      // Stars earned: stars are banked per set — only a set's best checked
+      // attempt counts, the same rule the student page uses for its star
+      // total. Walk every checked attempt in date order and add just the
+      // improvement an in-window attempt makes over that set's earlier
+      // best, so a weak first try followed by a strong retake contributes
+      // the retake's stars once — never both attempts added together.
+      var starsWeek = 0;
+      var bankedBest = {};
+      var attemptsInOrder = mySubs.filter(function(s){
+        return !subIsPlacementAny(s) && subIsVerified(s);
+      }).slice().sort(function(a, b){
+        var ta = subDate(a), tb = subDate(b);
+        if (isNaN(ta) && isNaN(tb)) return 0;
+        if (isNaN(ta)) return 1;
+        if (isNaN(tb)) return -1;
+        return ta - tb;
+      });
+      attemptsInOrder.forEach(function(s){
+        var p = lessonIdParts(subField(s, ['lesson_id','lessonId']));
+        var key = p ? p.id : 'code:' + String(subField(s, ['code']) || '');
+        var st = subStars(s);
+        var prev = bankedBest[key] || 0;
+        if (st > prev) {
+          var t = subDate(s);
+          if (!isNaN(t) && t >= now - WEEK && t <= now + DAY) starsWeek += st - prev;
+          bankedBest[key] = st;
+        }
       });
       // Verified PASS results bucketed by week: 0 = last 7 days … 5 = the
       // week 5–6 weeks ago. A set counts once per week bucket.
@@ -1391,6 +1441,7 @@
     var progress = allProgress.filter(function(r){ return rowMatches(r, 5); });
     var results = allResults.filter(function(r){ return rowMatches(r, 6); });
 
+    var earnedLessons = buildEarnedLessons(results, Array.isArray(data.submissions) ? data.submissions.filter(subBelongs) : []);
     var html = '';
     if(progress.length){
       html += '<div class="live-subjects">';
@@ -1398,8 +1449,20 @@
         var subject = esc(r[0]||'Subject');
         var level = esc(r[1]||'—');
         var set = esc(r[2]||'—');
-        var mastered = esc(r[3]===''||r[3]==null?'0':r[3]);
-        html += '<div class="live-subject"><small>'+subject+'</small><h3>Level '+level+' · Set '+set+'</h3><p>'+mastered+' set'+(String(mastered)==='1'?'':'s')+' mastered<br>Last updated: '+fmtDate(r[4])+'</p></div>';
+        var totalMastered = parseInt(r[3], 10);
+        if (isNaN(totalMastered) || totalMastered < 0) totalMastered = 0;
+        // The tracker's mastered count includes placement credit (sets
+        // below the starting level). Split it honestly: sets with a real
+        // PASS verdict are "mastered"; the rest of the credit is labelled
+        // "Placed" — credited by the placement check, not worked through.
+        var subjLow = String(r[0]||'').toLowerCase();
+        var subjKey = subjLow.indexOf('math') > -1 ? 'math' : (subjLow.indexOf('read') > -1 ? 'reading' : null);
+        var earnedCount = 0;
+        if (subjKey) Object.keys(earnedLessons).forEach(function(id){ if (id.indexOf(subjKey + '-') === 0) earnedCount++; });
+        var placedCount = Math.max(0, totalMastered - earnedCount);
+        var masteredShown = totalMastered - placedCount;
+        var masteredLine = masteredShown + ' set' + (masteredShown===1?'':'s') + ' mastered' + (placedCount ? ' · ' + placedCount + ' Placed by the placement check' : '');
+        html += '<div class="live-subject"><small>'+subject+'</small><h3>Level '+level+' · Set '+set+'</h3><p>'+masteredLine+'<br>Last updated: '+fmtDate(r[4])+'</p></div>';
       });
       html += '</div>';
     } else {
