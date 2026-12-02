@@ -1722,100 +1722,37 @@ function redoSets(){
   });
   return out;
 }
-/* ================= Star split: level vs practice =================
-   Display-only split of the SAME banked/session totals (the grand
-   total semantics never change): stars banked from sets at or after
-   the child's placement start for that subject are "level stars";
-   stars banked from placed/review sets below the start are
-   "practice stars". With no placement on record, every star is a
-   level star. Derived client-side from the by_lesson map (or from
-   this visit's per-set entries when the tracker sent no stars). */
-function starClassFor(subject,li,si){
-  var start=placementStartLevel(subject);
-  if(start===null)return "level";
-  return li>=start-1?"level":"practice";
-}
-function bankedStarSplit(){
-  if(!state.bankedByLesson)return null;
-  var level=0,practice=0;
-  Object.keys(state.bankedByLesson).forEach(function(id){
-    var key=lessonIdToSetKey(id);
-    if(!key)return;
-    var parts=key.split("-");
-    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=state.bankedByLesson[id];
-    else practice+=state.bankedByLesson[id];
-  });
-  return {level:level,practice:practice};
-}
-function sessionStarSplit(){
-  var level=0,practice=0;
+/* ================= Stars: one total =================
+   One star total everywhere: the lifetime banked total from the
+   tracker when it sent one, otherwise this visit's banked-per-set
+   session total. Every set's stars count the same, whether the set
+   sits at, above, or below the child's placement start. */
+function sessionStarsTotal(){
+  var total=0;
   Object.keys(state.done).forEach(function(k){
     var e=state.done[k];
-    if(!e)return;
-    var parts=k.split("-");
-    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=(e.stars||0);
-    else practice+=(e.stars||0);
+    if(e)total+=(e.stars||0);
   });
-  return {level:level,practice:practice};
+  return total;
 }
-function subjectStarSplit(subject){
-  var level=0,practice=0,any=false;
-  if(state.bankedByLesson){
-    var prefix=subject==="math"?"math-":"reading-";
-    Object.keys(state.bankedByLesson).forEach(function(id){
-      if(id.indexOf(prefix)!==0)return;
-      var key=lessonIdToSetKey(id);
-      if(!key)return;
-      any=true;
-      var parts=key.split("-");
-      if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=state.bankedByLesson[id];
-      else practice+=state.bankedByLesson[id];
-    });
-    return any?{level:level,practice:practice}:null;
-  }
-  Object.keys(state.done).forEach(function(k){
-    if(k.indexOf(subject+"-")!==0)return;
-    var e=state.done[k];
-    if(!e)return;
-    any=true;
-    var parts=k.split("-");
-    if(starClassFor(parts[0],parseInt(parts[1],10),parseInt(parts[2],10))==="level")level+=(e.stars||0);
-    else practice+=(e.stars||0);
-  });
-  return any?{level:level,practice:practice}:null;
+function starTotalDisplay(){
+  if(typeof state.bankedStars==="number")return state.bankedStars;
+  return sessionStarsTotal();
 }
 function setWord(n){return n===1?"set":"sets";}
-/* The split used by the header / progress displays: the banked
-   split when its parts add up to the banked total; otherwise the
-   whole total counts as level stars (a backend that sends a total
-   without a usable by_lesson map must never under-report). */
-function starSplitTotals(){
-  if(typeof state.bankedStars==="number"){
-    var sp=bankedStarSplit();
-    if(sp&&(sp.level+sp.practice)===state.bankedStars)return sp;
-    return {level:state.bankedStars,practice:0};
-  }
-  return sessionStarSplit();
-}
 function renderHome(){
   /* Stars pill: with banked stars loaded from the tracker, show the
-     LIFETIME total, with this visit's not-yet-checked stars appended
-     as a pending hint. Without them (fetch failed / older backend),
-     keep the original visit-only label exactly as before. The total
-     is split for display into level stars (the headline) and
-     practice stars (a secondary count) — see the star-split helpers. */
+     single LIFETIME total, with this visit's not-yet-checked stars
+     appended as a pending hint. Without them (fetch failed / older
+     backend), keep the visit-only label. */
   var chip=document.getElementById("starsChip");
   if(chip){
     if(typeof state.bankedStars==="number"){
-      var bSplit=starSplitTotals();
       var pending=pendingSessionStars();
-      chip.innerHTML="⭐ Stars: <b>"+(bSplit?bSplit.level:state.bankedStars)+"</b>"
-        +(bSplit&&bSplit.practice>0?" · 🔁 Practice stars: <b>"+bSplit.practice+"</b>":"")
+      chip.innerHTML="⭐ Stars: <b>"+state.bankedStars+"</b>"
         +(pending>0?" (+"+pending+" waiting for checking)":"");
     }else{
-      var sSplit=sessionStarSplit();
-      chip.innerHTML="⭐ Stars this visit: <b>"+sSplit.level+"</b>"
-        +(sSplit.practice>0?" · 🔁 Practice stars: <b>"+sSplit.practice+"</b>":"");
+      chip.innerHTML="⭐ Stars this visit: <b>"+sessionStarsTotal()+"</b>";
     }
   }
   /* While the verified fetch is still in flight, a small inline chip
@@ -2043,9 +1980,8 @@ function renderGuidedFlow(){
   var redoHtml=redoCardHtml();
   if(guidedAllDoneToday(targets)){
     var hasBanked=typeof state.bankedStars==="number";
-    var gSplit=starSplitTotals();
-    var starTotal=gSplit.level;
-    host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b>'+(gSplit&&gSplit.practice>0?' · 🔁 Practice stars: <b>'+gSplit.practice+'</b>':"")+'</p></section>';
+    var starTotal=starTotalDisplay();
+    host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>All done for today 🎉</h2><p>Math and Reading &amp; Writing are both sent in — amazing work, '+esc(ACTIVE_STUDENT.name)+'! Come back tomorrow for the next sets.</p><p style="margin:0">⭐ '+(hasBanked?"Lifetime stars":"Stars this visit")+': <b>'+starTotal+'</b></p></section>';
     wireRedoButtons(host);
     return;
   }
@@ -2170,11 +2106,7 @@ function levelSection(subject,lv,li){
      every completed level is a "past" level.) */
   var curLi=start?start.li:999;
   div.className="level"+((complete&&li<curLi)?" past":"");
-  /* Stars banked in a level below the placement start are practice
-     stars — the header must say so, not advertise a plain haul. */
-  var startLvl=placementStartLevel(subject);
-  var practiceLevel=startLvl!==null&&li<startLvl-1;
-  var bankedNote=banked?(" · "+(practiceLevel?("🔁 "+banked+" practice stars"):("⭐ "+banked+" banked"))):"";
+  var bankedNote=banked?(" · ⭐ "+banked+" banked"):"";
   var summary;
   if(redoHere>0)summary="↻ "+redoHere+" to redo · "+finished+" of "+count+" sets done"+bankedNote;
   else if(complete&&placedHere>0&&earnedHere<=0)summary="⏭ Placed — tested out of all "+count+" "+setWord(count);
@@ -2261,19 +2193,14 @@ function renderProgressPanel(){
   var host=document.getElementById("progressContent");
   if(!host)return;
   var hasBanked=typeof state.bankedStars==="number";
-  /* Both star tallies, labeled: level stars (at/after the placement
-     start) are the headline; practice stars (placed/review sets
-     below the start) are shown as their own count. */
-  var totalSplit=starSplitTotals();
-  var lifetimeLevel=totalSplit.level;
-  var lifetimePractice=totalSplit?totalSplit.practice:0;
-  var mathSplit=subjectStarSplit("math"),readSplit=subjectStarSplit("read");
-  var mathLevelStars=mathSplit?mathSplit.level:(hasBanked?(subjectBankedStars("math")||0):subjectSessionStars("math"));
-  var mathPracticeStars=mathSplit?mathSplit.practice:0;
-  var readLevelStars=readSplit?readSplit.level:(hasBanked?(subjectBankedStars("read")||0):subjectSessionStars("read"));
-  var readPracticeStars=readSplit?readSplit.practice:0;
-  function starBits(level,practice){
-    return '⭐ '+level+' level star'+(level===1?"":"s")+(practice>0?' · 🔁 '+practice+' practice star'+(practice===1?"":"s"):"");
+  /* One star tally: lifetime banked total when the tracker sent
+     one, otherwise this visit's total; per-subject tallies use the
+     same single-total rule. */
+  var lifetimeStars=starTotalDisplay();
+  var mathStars=hasBanked?(subjectBankedStars("math")||0):subjectSessionStars("math");
+  var readStars=hasBanked?(subjectBankedStars("read")||0):subjectSessionStars("read");
+  function starBits(total){
+    return '⭐ '+total+' star'+(total===1?"":"s");
   }
   function setsLine(subject){
     var placed=subjectPlacedCount(subject),redo=subjectRedoCount(subject);
@@ -2289,11 +2216,10 @@ function renderProgressPanel(){
     return subjectFinishedCount(subject)+' of '+total+' sets completed';
   }
   var html='<section class="level"><div class="level-head"><span class="lvl-tag">⭐ Stars</span><h3>'+(hasBanked?"Lifetime stars":"Stars this visit")+'</h3></div>'
-    +'<p class="prog-big">⭐ '+lifetimeLevel+'</p>'
-    +(lifetimePractice>0?'<p class="sub" style="margin:0 0 6px">🔁 Plus '+lifetimePractice+' practice stars from review sets below your starting levels.</p>':"")
+    +'<p class="prog-big">⭐ '+lifetimeStars+'</p>'
     +'<div class="prog-rows">'
-    +'<p>🔢 Math — '+starBits(mathLevelStars,mathPracticeStars)+' · '+setsLine("math")+'</p>'
-    +'<p>📖 Reading &amp; Writing — '+starBits(readLevelStars,readPracticeStars)+' · '+setsLine("read")+'</p>'
+    +'<p>🔢 Math — '+starBits(mathStars)+' · '+setsLine("math")+'</p>'
+    +'<p>📖 Reading &amp; Writing — '+starBits(readStars)+' · '+setsLine("read")+'</p>'
     +'</div></section>';
   html+='<section class="level"><div class="level-head"><span class="lvl-tag read">🌟 Placement</span><h3>Placement Check</h3></div>';
   if(state.profileFetchStatus==="pending"&&!state.serverPlacementDone){
@@ -2504,7 +2430,7 @@ function showPlacedGate(subject,li,si){
   var html='<span class="lvl-tag'+(subject==="math"?"":" read")+'">'+(subject==="math"?"🔢 Math":"📖 Reading &amp; Writing")+' · Level '+(li+1)+'</span>'
     +'<h2 style="margin-top:8px">You placed past this one!</h2>'
     +'<p class="sub">You placed past this one — practice it, or jump to your Level '+(frontier.li+1)+' work?</p>'
-    +'<p style="font-weight:600">Your Placement Check showed you already know this work. Practicing it is fine — it earns practice stars — but your level stars wait at Level '+(frontier.li+1)+'.</p>'
+    +'<p style="font-weight:600">Your Placement Check showed you already know this work. You can practice it if you like, or jump ahead to your new work at Level '+(frontier.li+1)+'.</p>'
     +'<div class="teachnav"><button class="btn btn-teal" id="gateJumpBtn" type="button">Jump to '+esc(startTargetLabel(frontier))+' →</button><button class="btn btn-ghost" id="gatePracticeBtn" type="button">Practice this set anyway</button></div>';
   lessonCard.innerHTML=html;
   document.getElementById("gateJumpBtn").addEventListener("click",function(){startLesson(frontier.subject,frontier.li,frontier.si);});
