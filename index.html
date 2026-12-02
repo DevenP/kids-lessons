@@ -63,6 +63,12 @@
   .today .kicker{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffe1a1}
   .today h2{font-size:1.45rem;margin:4px 0 6px}
   .today p{margin:0 0 14px;color:#e6f4f2;font-weight:600;font-size:.95rem}
+  /* Folded-in second set inside the single guided card: quieter than
+     the Up next headline, separated by a hairline, skill in small text. */
+  .guided-then{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.28)}
+  .guided-then-label{display:block;font-weight:800;font-size:.98rem;color:#fff;line-height:1.3}
+  .guided-then-skill{display:block;margin-top:2px;font-size:.85rem;font-weight:600;color:#e6f4f2;line-height:1.4}
+  .guided-done-line{margin:16px 0 0 !important;padding-top:12px;border-top:1px solid rgba(255,255,255,.28);font-size:.9rem}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:14px;padding:12px 20px;font-size:1rem;font-weight:800;min-height:48px;text-decoration:none}
   .btn-sun{background:var(--sun);color:#3a2703}
   .btn-teal{background:var(--teal);color:#fff}
@@ -1925,24 +1931,30 @@ document.querySelectorAll(".tabbtn").forEach(function(b){
 });
 /* ================= Today tab =================
    The placement banner above this panel is the call to action until
-   placement is confirmed; once it is, this panel shows one big card
-   per subject pointing at that subject's current target set (the
-   same computeStartTargets() the ▶ Start here markers use), plus a
-   waiting-for-checking note for work submitted this visit that the
-   tracker has not verified yet. */
+   placement is confirmed; once it is, this panel shows ONE guided
+   card for the whole day (plus a redo card ahead of it when a set
+   needs another try, and a waiting-for-checking note for work
+   submitted this visit that the tracker has not verified yet).
+   There are no separate per-subject cards on Today any more — both
+   subjects' target sets live inside the guided card. */
 /* ================= Guided Today flow =================
-   One primary "Start today's lessons" button above the per-subject
-   cards. It walks the day in order: the Placement Check first (until
-   placement is confirmed), then the first subject that has no
-   submission dated today — Math before Reading & Writing — opening
-   that subject's current target set (the same computeStartTargets()
-   the per-subject cards use). "Submitted today" comes from the
-   tracker feed (state.submittedToday, any checking status counts)
-   plus this visit's own submissions (state.done, date-stamped at
-   submit time), so returning to Today after sending a set in points
-   the button at the next subject. When both subjects are in for
-   today, the button is replaced by an "All done for today" card
-   showing the lifetime stars. */
+   One primary "Start today's lessons" button in a single card that
+   folds in both subjects. It walks the day in order: the Placement
+   Check first (until placement is confirmed), then the first subject
+   that has no submission dated today — Math before Reading &
+   Writing — as "Up next" with its skill detail and Learn First
+   framing, opening that subject's current target set (the same
+   computeStartTargets() the ▶ Start here markers use). The second
+   subject's set appears below the button as a quieter "Then:" line
+   with its skill detail in smaller text; when that subject is
+   already in for today, a one-line acknowledgement replaces the
+   Then line. "Submitted today" comes from the tracker feed
+   (state.submittedToday, any checking status counts) plus this
+   visit's own submissions (state.done, date-stamped at submit
+   time), so returning to Today after sending a set in points the
+   button at the next subject. When both subjects are in for today,
+   the button is replaced by an "All done for today" card showing
+   the lifetime stars. */
 function subjectSubmittedToday(subject){
   if(state.submittedToday&&state.submittedToday[subject])return true;
   var today=localDateStr();
@@ -1986,6 +1998,26 @@ function wireRedoButtons(host){
     });
   });
 }
+function subjectFullName(subject){return subject==="math"?"Math":"Reading & Writing";}
+function targetFullLabel(t){
+  if(!t)return "";
+  var subj=subjectFullName(t.subject);
+  if(t.subject==="math")return subj+" · Level "+(t.li+1)+" · Set "+SET_NAMES[t.si]+" — "+MATH_LEVELS[t.li].title;
+  return subj+" · Level "+(t.li+1)+" · Set "+SET_NAMES[t.si]+" — "+READ_LEVELS[t.li].sets[t.si].name;
+}
+function targetSub(t){return t.subject==="math"?MATH_LEVELS[t.li].sub:READ_LEVELS[t.li].sub;}
+function targetPacing(t){
+  /* Math keeps its beat-your-best-time framing; Reading & Writing
+     does not — reading is not a speed game, so it carries a soft
+     time target instead. */
+  return t.subject==="math"
+    ?'New sets start with a short Learn First lesson, then the timed set — try to beat your best time!'
+    :'New sets start with a short Learn First lesson, then the reading set. Take your time — about 3–4 minutes — and enjoy the story!';
+}
+function targetSkillDetail(t){
+  var sub=targetSub(t);
+  return (sub?esc(sub)+' ':"")+esc(targetPacing(t));
+}
 function renderGuidedFlow(){
   var host=document.getElementById("guidedFlow");
   if(!host)return;
@@ -2011,48 +2043,38 @@ function renderGuidedFlow(){
   }
   var t=guidedNextTarget(targets);
   if(!t){host.innerHTML=redoHtml;wireRedoButtons(host);return;}
-  host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>Up next: '+esc(startTargetLabel(t))+'</h2><p>One tap starts your next lesson — Math first, then Reading &amp; Writing.</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button></section>';
+  var otherSubject=t.subject==="math"?"read":"math";
+  var otherTarget=targets[otherSubject];
+  var otherSubmitted=subjectSubmittedToday(otherSubject);
+  var thenHtml="";
+  if(otherSubmitted){
+    thenHtml='<p class="guided-done-line">✓ '+esc(subjectFullName(otherSubject))+' is already sent in for today — great work!</p>';
+  }else if(otherTarget){
+    thenHtml='<div class="guided-then"><span class="guided-then-label">Then: '+esc(targetFullLabel(otherTarget))+'</span><span class="guided-then-skill">'+esc(targetSub(otherTarget))+'</span></div>';
+  }else{
+    thenHtml='<p class="guided-done-line">✓ '+esc(subjectFullName(otherSubject))+': All finished! 🎉</p>';
+  }
+  host.innerHTML=redoHtml+'<section class="today"><div class="kicker">🗓️ Today&rsquo;s lessons</div><h2>Up next: '+esc(targetFullLabel(t))+'</h2><p>'+targetSkillDetail(t)+'</p><button class="btn btn-sun" type="button" id="guidedStartBtn">▶ Start today&rsquo;s lessons</button>'+thenHtml+'</section>';
   wireRedoButtons(host);
   var b=document.getElementById("guidedStartBtn");
   if(b)b.addEventListener("click",function(){startLesson(t.subject,t.li,t.si);});
 }
 function renderTodayCards(){
+  /* The per-subject "Today's Math" / "Today's Reading & Writing"
+     cards are gone: their sets and skill lines now live inside the
+     single guided card above (Up next + Then). This host now only
+     carries the waiting-for-checking note, so Today shows exactly
+     one lesson card stack — redo card (if any) + guided card. */
   var host=document.getElementById("todayCards");
   if(!host)return;
   var placementDone=!!(state.placement||state.serverPlacementDone);
   if(!placementDone){host.innerHTML="";return;}
-  var targets=computeStartTargets();
-  var html="";
   var pending=Object.keys(state.done).filter(function(k){return !isVerifiedMastered(k);});
   if(pending.length){
-    html+='<div class="waiting-note">⏳ '+pending.length+(pending.length===1?" set is":" sets are")+' waiting to be checked — stars land once checking is done.</div>';
+    host.innerHTML='<div class="waiting-note">⏳ '+pending.length+(pending.length===1?" set is":" sets are")+' waiting to be checked — stars land once checking is done.</div>';
+  }else{
+    host.innerHTML="";
   }
-  html+=todayCardHtml("math",targets.math);
-  html+=todayCardHtml("read",targets.read);
-  host.innerHTML=html;
-  host.querySelectorAll("[data-start-subject]").forEach(function(b){
-    b.addEventListener("click",function(){
-      var t=targets[b.getAttribute("data-start-subject")];
-      if(t)startLesson(t.subject,t.li,t.si);
-    });
-  });
-}
-function todayCardHtml(subject,t){
-  var isMath=subject==="math";
-  var kicker=isMath?"🔢 Today&rsquo;s Math":"📖 Today&rsquo;s Reading &amp; Writing";
-  if(!t){
-    return '<section class="today"><div class="kicker">'+kicker+'</div><h2>All finished! 🎉</h2><p>Every '+(isMath?"math":"reading &amp; writing")+' set is complete. Amazing work, '+esc(ACTIVE_STUDENT.name)+'!</p></section>';
-  }
-  var sub=isMath?MATH_LEVELS[t.li].sub:READ_LEVELS[t.li].sub;
-  /* Math keeps its beat-your-best-time framing; Reading & Writing
-     does not — reading is not a speed game, so its card carries a
-     soft time target instead. The start action here is a quiet link:
-     the guided card's big button above is the one primary action on
-     this tab, and these cards must not compete with it. */
-  var pacing=isMath
-    ?'New sets start with a short Learn First lesson, then the timed set — try to beat your best time!'
-    :'New sets start with a short Learn First lesson, then the reading set. Take your time — about 3–4 minutes — and enjoy the story!';
-  return '<section class="today"><div class="kicker">'+kicker+'</div><h2>'+esc(startTargetLabel(t))+'</h2><p>'+esc(sub)+' '+pacing+'</p><p style="margin:0"><button type="button" class="alt-start-link" data-start-subject="'+subject+'">or start with '+(isMath?"Math":"Reading &amp; Writing")+' →</button></p></section>';
 }
 /* The set-button grid for one level — identical markup and behavior
    to the pre-tab level cards (Learn First label on first encounter,
