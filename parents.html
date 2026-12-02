@@ -617,8 +617,10 @@
 <script>
 (function(){
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbx2x4704F3oSkNrdUUejl3bgpV6xFo1NF9jiXZtoWVLM_qFxSblT5HZpFWhMXdogZkjag/exec?action=progress';
-  // No student identifier is ever embedded in this page: the personal link's
-  // ?student= value is the only key, validated against the registry response.
+  // Identity comes from the personal link's ?student= value, resolved
+  // against the built-in directory below (LOCAL_STUDENTS) so the page can
+  // personalize instantly, and validated against the registry response
+  // once the tracker fetch lands.
   var LESSONS_BASE = 'https://devenp.github.io/kids-lessons/';
   var container = document.getElementById('liveContent');
   var badge = document.getElementById('liveBadge');
@@ -627,16 +629,29 @@
   var checkingEl = document.getElementById('checkingState');
   var contentEl = document.getElementById('studentContent');
 
-  // Privacy: there is NO default student. A personal link (?student=<id>) is
-  // required. Missing param -> locked notice immediately, no data fetched or
-  // shown. Present param -> validated against the endpoint's students list
-  // once it loads; no match -> locked notice. Student content stays hidden
-  // until a link is verified.
+  // There is NO default student. A personal link (?student=<id>) is
+  // required. Missing param -> locked notice immediately, no data fetched
+  // or shown. Present param -> if the ID is in the built-in directory
+  // below, the page personalizes instantly from the link itself; the ID is
+  // still validated against the endpoint's students list once it loads,
+  // and no match -> locked notice.
   var requested = null;
   try { requested = new URLSearchParams(window.location.search).get('student'); } catch(e) {}
   var selectedId = requested ? String(requested).trim() : '';
   var selectedName = 'your child';
   var verified = false;
+
+  // Built-in student directory: the same ID -> name/pronouns mapping the
+  // student page already carries publicly. Resolving the link against it
+  // lets this page personalize immediately, without waiting on the tracker
+  // fetch. The tracker registry remains the source of truth for progress,
+  // results, and submissions — and if it returns a different name or
+  // pronouns for an ID, those fetched values take over in render().
+  var LOCAL_STUDENTS = {
+    'cwvfqyo1fu17zt': { name: 'Siya', pronouns: 'she/her' },
+    'gtu7h6j48gyqlm13': { name: 'Alisha', pronouns: 'she/her' },
+    'hr9k2mz8v4xq7t1w': { name: 'Hriti', pronouns: 'she/her' }
+  };
 
   function showLocked(){
     verified = false;
@@ -691,8 +706,10 @@
     for (var j = 0; j < links.length; j++) links[j].href = LESSONS_BASE + '?student=' + encodeURIComponent(selectedId);
   }
 
-  // Pronouns come from the registry entry in the progress payload
-  // (students[].pronouns, e.g. "she/her"). Missing or unrecognized values
+  // Pronouns come first from the built-in directory entry for the link's
+  // ID, then from the registry entry in the progress payload
+  // (students[].pronouns, e.g. "she/her") once it loads. Missing or
+  // unrecognized values
   // fall back to they/them. Every pronoun referring to the student in the
   // copy is a .pn-* slot filled here, and every verb that must agree with
   // it is a .pv slot carrying data-s (she/he form) and data-p (they form).
@@ -722,6 +739,20 @@
     }
   }
 
+  // Instant personalization: if the link's ID is in the built-in
+  // directory, fill every name/pronoun slot on the page — hero, CTA card,
+  // section copy, and the student-page links (which pick up this student's
+  // ID via applyName) — right now, before the tracker fetch is even sent.
+  // Missing or unknown IDs get no personalization: the neutral generic
+  // copy stays, and the lock-screen flow below is unchanged.
+  var localStudent = selectedId ? LOCAL_STUDENTS[selectedId] : null;
+  if (localStudent) {
+    selectedName = localStudent.name;
+    PRONOUNS = parsePronouns(localStudent.pronouns);
+    applyName();
+    applyPronouns();
+  }
+
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function fmtDate(v){
     if(!v) return '—';
@@ -740,9 +771,9 @@
   function fallback(){
     // Load failure / timeout (finding 7): the shell is already on screen,
     // so the failure lands as an inline note inside Live progress rather
-    // than replacing the whole page. No personal data is shown — the shell
-    // only ever carries the generic "your child" placeholders until a link
-    // is verified.
+    // than replacing the whole page. No progress data is shown — the shell
+    // carries only the link's own personalization (name/pronouns resolved
+    // from the built-in directory), never another student's data.
     if (!selectedId) { showLocked(); return; }
     showInlineLoadError();
   }
@@ -1641,8 +1672,11 @@
     var found = null;
     students.forEach(function(st){ if (st && String(st.id) === selectedId) found = st; });
     if (!found) { showLocked(); return; }
+    // Fetched registry values take over from the built-in directory when
+    // present (name and pronouns alike); a field the registry omits keeps
+    // the locally resolved value.
     if (found.name) selectedName = String(found.name);
-    PRONOUNS = parsePronouns(found.pronouns);
+    if (found.pronouns) PRONOUNS = parsePronouns(found.pronouns);
     applyName();
     applyPronouns();
     showContent();
