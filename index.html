@@ -399,7 +399,7 @@
       <p>One little lesson at a time — just like Kumon. Hi, <span data-student-name>Student</span>!</p>
       <div class="starsbar">
         <span class="statchip hidden" id="starsChip"></span>
-        <span class="statchip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
+        <span class="statchip hidden" id="doneChip">✅ Sets finished: <b id="doneCount">0</b><span id="placedPart" class="hidden"> · ⏭ Placed: <b id="placedCount">0</b></span> / <span id="totalSets"></span></span>
       </div>
     </header>
 
@@ -1773,6 +1773,14 @@ function renderHome(){
   var placedTotal=state.verifiedLoaded?placedSetCount():0;
   var finishedTotal=state.verifiedLoaded?Math.max(0,state.verifiedMasteredTotal-placedTotal):Object.keys(state.done).length;
   document.getElementById("doneCount").textContent=finishedTotal;
+  /* Sets-finished pill: hidden while the tracker fetch is still
+     pending — the pre-load count is a placeholder 0, not real data.
+     It pops in with the true counts once verified progress arrives
+     (a genuine 0 for a brand-new student is fine then, because it is
+     true). On fetch failure the pill shows this visit's count as
+     before. The amber banner stays the only loading indicator. */
+  var doneChip=document.getElementById("doneChip");
+  if(doneChip)doneChip.classList.toggle("hidden",state.profileFetchStatus==="pending");
   var placedPart=document.getElementById("placedPart");
   if(placedPart){
     placedPart.classList.toggle("hidden",placedTotal<=0);
