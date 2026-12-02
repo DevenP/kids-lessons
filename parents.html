@@ -197,6 +197,22 @@
   .work-item .verdict{flex:0 0 auto;white-space:nowrap;margin-top:1px}
   .work-meta{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
   .work-toggle{font-size:12.5px;font-weight:700;color:var(--teal);margin-top:6px}
+  /* Subject filter + labels (Recent Work) */
+  .work-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 2px 12px}
+  .work-filters button{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;font-size:13.5px;line-height:1.2;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+  .work-filters button:hover{color:var(--ink)}
+  .work-filters button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .work-filters button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){ .work-filters button[aria-pressed="true"]{color:#06231F} }
+  .work-filter-count{font-size:12px;font-weight:700;opacity:.75}
+  .work-label-row{display:flex;align-items:center;margin-bottom:6px}
+  .work-subject{display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;line-height:1.3;white-space:nowrap;border:1px solid var(--line)}
+  .work-subject.math{background:var(--teal-soft);color:var(--teal-dark);border-color:transparent}
+  .work-subject.reading{background:var(--amber-soft);color:var(--amber);border-color:#FDE68A}
+  @media (prefers-color-scheme: dark){ .work-subject.reading{border-color:#453610} }
+  .work-subject.placement,.work-subject.other{background:var(--surface-2);color:var(--muted)}
+  .work-filter-empty{margin:0 0 8px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px;color:var(--muted);line-height:1.55}
+  .work-item[hidden]{display:none !important}
   .work-detail{border-top:1px solid var(--line);padding:6px 14px 12px;background:var(--surface-2)}
   .answer-row{padding:9px 0;border-bottom:1px dashed var(--line)}
   .answer-row:last-child{border-bottom:none}
@@ -742,10 +758,42 @@
     else if (given !== '' && correct !== '') ok = normAns(given) === normAns(correct);
     return { given: String(given), correct: String(correct), ok: ok };
   }
+  function subSubject(item){
+    if (subIsPlacement(item)) return { key:'placement', label:'Placement Check' };
+    var direct = String(subField(item, ['subject','subject_name','subjectName']) || '').toLowerCase();
+    if (direct.indexOf('math') > -1) return { key:'math', label:'Math' };
+    if (direct.indexOf('read') > -1) return { key:'reading', label:'Reading & Writing' };
+    var lidVals = [subField(item, ['lesson_id','lessonId']), subField(item, ['set_id','setId']), item && item.lesson_id, item && item.lessonId];
+    for (var i = 0; i < lidVals.length; i++){
+      var v = String(lidVals[i] == null ? '' : lidVals[i]).toLowerCase();
+      if (v.indexOf('math') > -1) return { key:'math', label:'Math' };
+      if (v.indexOf('read') > -1) return { key:'reading', label:'Reading & Writing' };
+    }
+    // Title / skill heuristics — covers feeds where the subject only
+    // shows in the skill name (e.g. "Place value…" vs "Complete sentences…").
+    var title = String(subField(item, ['title','skill','lesson','name']) || '').toLowerCase();
+    var mathWords = ['place value','carrying','borrowing','multiplication','multiply','division','divide','fraction','decimal','money','measurement','geometry','number sense','addition','subtract','times table','area','angle','rounding'];
+    for (var m = 0; m < mathWords.length; m++){ if (title.indexOf(mathWords[m]) > -1) return { key:'math', label:'Math' }; }
+    var readWords = ['sentence','paragraph','describing word','reading','writing','capital','punctuation','end mark','essay','dialogue','vocabulary','main idea','inference','story','word choice','complete sentences'];
+    for (var r = 0; r < readWords.length; r++){ if (title.indexOf(readWords[r]) > -1) return { key:'reading', label:'Reading & Writing' }; }
+    if (item && item.writing_text != null && String(item.writing_text).trim() !== '') return { key:'reading', label:'Reading & Writing' };
+    return { key:'other', label:'' };
+  }
   function buildWorkItem(s){
     var details = document.createElement('details');
     details.className = 'work-item';
+    var subj = subSubject(s);
+    details.setAttribute('data-subject', subj.key);
     var summary = document.createElement('summary');
+    if (subj.label) {
+      var labelRow = document.createElement('div');
+      labelRow.className = 'work-label-row';
+      var subjEl = document.createElement('span');
+      subjEl.className = 'work-subject ' + subj.key;
+      subjEl.textContent = subj.label;
+      labelRow.appendChild(subjEl);
+      summary.appendChild(labelRow);
+    }
     var top = document.createElement('div');
     top.className = 'work-top';
     var titleEl = document.createElement('span');
@@ -898,7 +946,69 @@
     hint.className = 'work-hint';
     hint.textContent = 'Everything ' + selectedName + ' has sent in — tap an item to see the answers.';
     wrap.appendChild(hint);
-    sorted.forEach(function(s){ wrap.appendChild(buildWorkItem(s)); });
+    // Subject filter: All / Math / Reading & Writing. In-memory only —
+    // tapping a chip shows just that subject; placement & other items
+    // appear under All. Counts reflect the items shown below.
+    var builtItems = sorted.map(function(s){ return buildWorkItem(s); });
+    var counts = { all: builtItems.length, math: 0, reading: 0 };
+    builtItems.forEach(function(it){
+      var k = it.getAttribute('data-subject');
+      if (k === 'math') counts.math++;
+      else if (k === 'reading') counts.reading++;
+    });
+    var listEl = document.createElement('div');
+    builtItems.forEach(function(it){ listEl.appendChild(it); });
+    var emptyEl = document.createElement('div');
+    emptyEl.className = 'work-filter-empty';
+    emptyEl.hidden = true;
+    if (counts.math + counts.reading > 0) {
+      var filters = document.createElement('div');
+      filters.className = 'work-filters';
+      filters.setAttribute('role', 'group');
+      filters.setAttribute('aria-label', 'Filter recent work by subject');
+      var filterDefs = [
+        { key:'all', label:'All', count: counts.all },
+        { key:'math', label:'Math', count: counts.math },
+        { key:'reading', label:'Reading & Writing', count: counts.reading }
+      ];
+      var filterBtns = [];
+      filterDefs.forEach(function(def){
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', def.key === 'all' ? 'true' : 'false');
+        btn.setAttribute('data-filter', def.key);
+        var lab = document.createElement('span');
+        lab.textContent = def.label;
+        btn.appendChild(lab);
+        var cnt = document.createElement('span');
+        cnt.className = 'work-filter-count';
+        cnt.textContent = String(def.count);
+        btn.appendChild(cnt);
+        btn.addEventListener('click', function(){
+          filterBtns.forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+          var want = def.key;
+          var visible = 0;
+          builtItems.forEach(function(it){
+            var show = want === 'all' || it.getAttribute('data-subject') === want;
+            it.hidden = !show;
+            if (show) visible++;
+          });
+          if (!visible) {
+            emptyEl.textContent = want === 'math'
+              ? 'No math work in the recent list yet.'
+              : 'No reading & writing work in the recent list yet.';
+            emptyEl.hidden = false;
+          } else {
+            emptyEl.hidden = true;
+          }
+        });
+        filterBtns.push(btn);
+        filters.appendChild(btn);
+      });
+      wrap.appendChild(filters);
+    }
+    wrap.appendChild(listEl);
+    wrap.appendChild(emptyEl);
     // The feed lives in the Recent Work tab panel; fall back to the live
     // container if the panel mount is ever absent.
     var mount = document.getElementById('recentWorkMount');
